@@ -1,15 +1,22 @@
-// 레크레이션 게시판(글·첨부·댓글)과 벌칙 뽑기. 글은 비공개로 올릴 수 있다.
+// 레크레이션 놀거리(게임 설명·첨부·댓글)와 벌칙 뽑기. 글은 비공개로 올릴 수 있다.
 import { newId } from "./store.js";
 import { seal } from "./secret.js";
 import { peek, remember, forget, unlock, lockedCard, PRIVATE_FIELDS, checkPrivate } from "./vault.js";
 import { attachment, filePicker, filesOf, removeFile, unlockFiles, upload, failed } from "./files.js";
 import { withGuide, GUIDES } from "./guides.js";
 import { commentList, removeComments } from "./social.js";
+import { bunting, dress, ruleBlocks } from "./party.js";
+import { confetti, buzz, random } from "./fx.js";
 import { $, h, state, byOrder, nameOf, requireMe, openForm, openStage, head, editButton, segmented, when, whoAmI } from "./ui.js";
 
 let sub = "board";
 let spinning = false;
 let result = "";
+let picking = false;
+let picked = "";
+
+/** 직접 올린 글 가운데 몇 번째로 올렸는지. */
+const nth = (id) => state.data.games.filter((g) => g.authorId).sort((a, b) => (a.createdAt ?? a.order) - (b.createdAt ?? b.order)).findIndex((g) => g.id === id);
 
 const commentCount = (id) => state.data.comments.filter((c) => c.postId === id).length;
 
@@ -23,18 +30,18 @@ function postForm(post) {
   const value = secret?.value ?? (post ? withGuide(post) : {});
   const picker = filePicker();
   openForm({
-    title: post ? "글 수정" : "글쓰기",
+    title: post ? "놀거리 수정" : "놀거리 올리기",
     saveLabel: post ? "저장" : "올리기",
     fields: [
       ...(post?.authorId ? [] : [{ key: "who", label: "", type: "node", node: whoAmI(), read: () => null }]),
-      { key: "name", label: "제목", value: value.name, required: true },
-      { key: "rule", label: "내용 (하는 방법, 설명)", type: "textarea", rows: 9, maxLength: 5000, value: value.rule },
+      { key: "name", label: "게임 이름", value: value.name, required: true },
+      { key: "rule", label: "하는 방법 (1. 2. 3. 으로 적으면 순서대로 꾸며져요)", type: "textarea", rows: 9, maxLength: 5000, value: value.rule },
       { key: "supplies", label: "준비물 (비워도 됨)", value: value.supplies },
       { key: "files", label: "파일 첨부 (하나에 10MB까지)", type: "node", node: picker.node, read: picker.read },
       ...PRIVATE_FIELDS(secret?.password, Boolean(post?.locked)),
     ],
     async onSave(v) {
-      if (!v.name) return "제목을 입력해 주세요.";
+      if (!v.name) return "게임 이름을 입력해 주세요.";
       const wrong = checkPrivate(v) ?? picker.problem(v.files);
       if (wrong) return wrong;
       const relock = post && (Boolean(post.locked) !== v.private || (v.private && v.password !== secret.password));
@@ -95,10 +102,11 @@ function openPost(id) {
       unlockFiles(id, secret.password).then(draw, failed);
     }
     body.replaceChildren(...[
-      h("h3", { className: "post-title" }, post.locked && "🔓 ", value.name),
-      h("p", { className: "post-meta" }, h("span", {}, post.authorId ? nameOf(post.authorId) : "기본 안내"), post.createdAt && h("span", {}, when(post.createdAt))),
+      dress(h("header", { className: "post-cover" },
+        h("h3", { className: "post-title" }, post.locked && "🔓 ", value.name),
+        h("p", { className: "post-meta" }, h("span", {}, post.authorId ? nameOf(post.authorId) : "기본 안내"), post.createdAt && h("span", {}, when(post.createdAt)))), id, nth(id)),
       value.supplies && h("p", { className: "supplies" }, h("b", {}, "준비물"), ` ${value.supplies}`),
-      value.rule && h("div", { className: "post-body" }, value.rule),
+      ...(value.rule ? ruleBlocks(value.rule) : []),
       ...files.map(attachment),
       h("div", { className: "post-actions" },
         h("button", { type: "button", className: "btn ghost", onclick: () => addFiles(post, secret?.password ?? "") }, "파일 첨부"),
@@ -116,7 +124,7 @@ function openPost(id) {
   };
 }
 
-function row(post) {
+function card(post) {
   const secret = post.locked ? peek(post) : null;
   const value = post.locked ? secret?.value : withGuide(post);
   const files = filesOf(post.id).length;
@@ -125,14 +133,43 @@ function row(post) {
     if (!post.locked || secret) { openPost(post.id); return; }
     unlock(post, async (password) => { await unlockFiles(post.id, password); openPost(post.id); });
   };
-  return h("button", { type: "button", className: "post-row", onclick: open },
-    h("b", {}, !post.authorId && GUIDES[post.id] && h("span", { className: "badge" }, "설명"),
-      value ? `${post.locked ? "🔓 " : ""}${value.name}` : "🔒 비공개 글"),
+  const el = h("button", { type: "button", className: post.id === picked ? "post-row chosen" : "post-row", onclick: open },
+    h("b", {}, value ? `${post.locked ? "🔓 " : ""}${value.name}` : "🔒 비밀 게임"),
+    value?.supplies && h("span", { className: "sticker" }, value.supplies),
     h("small", {},
+      h("span", { className: "go" }, value ? "방법 보기" : "암호 넣고 열기"),
       h("span", {}, post.authorId ? nameOf(post.authorId) : "기본 안내"),
-      post.createdAt && h("span", {}, when(post.createdAt)),
       files ? h("span", {}, `📎 ${files}`) : null,
       comments ? h("span", {}, `💬 ${comments}`) : null));
+  el.dataset.id = post.id;
+  return dress(el, post.id, nth(post.id), !value);
+}
+
+/** 게임 상자를 차례로 비추다가 하나에서 멈춘다. */
+function pickGame() {
+  const count = $("view-rec").querySelectorAll(".post-row").length;
+  if (picking || count < 2) return;
+  picking = true;
+  picked = "";
+  const target = random(count);
+  const steps = count * 4 + target;
+  let i = 0;
+  const step = () => {
+    // 그사이 화면이 다시 그려질 수 있어 매번 새로 찾는다.
+    const cards = [...$("view-rec").querySelectorAll(".post-row")];
+    cards.forEach((c, k) => c.classList.toggle("lit", k === i % count));
+    if (i++ < steps && cards.length) { buzz(12); setTimeout(step, 60 + 320 * (i / steps) ** 3); return; }
+    picking = false;
+    const win = cards[(i - 1) % count];
+    if (!win) return;
+    win.classList.remove("lit");
+    win.classList.add("chosen");
+    picked = win.dataset.id;
+    win.scrollIntoView({ block: "center", behavior: "smooth" });
+    buzz([80, 50, 160]);
+    confetti(document.body);
+  };
+  step();
 }
 
 /** 게시판이 생기기 전에 올린 파일. */
@@ -148,9 +185,13 @@ function board() {
   const posts = [...state.data.games].sort((a, b) =>
     Boolean(isGuide(b)) - Boolean(isGuide(a)) || (isGuide(a) ? byOrder(a, b) : (b.createdAt ?? b.order) - (a.createdAt ?? a.order)));
   return [
-    head("게시판", "+ 글쓰기", () => postForm()),
-    h("div", { className: "post-list" }, posts.map(row),
+    bunting(),
+    h("div", { className: "rec-head" },
+      h("h2", {}, "오늘 밤 뭐 하고 놀까?"),
+      posts.length > 1 && h("button", { type: "button", className: "btn pick", onclick: pickGame }, "🎲 아무거나 골라 줘")),
+    h("div", { className: "post-list" }, posts.map(card),
       posts.length ? null : h("p", { className: "empty" }, "하고 싶은 게임과 방법을 올려 주세요.")),
+    h("button", { type: "button", className: "add-game", onclick: () => postForm() }, "+ 게임 올리기"),
     ...looseFiles(),
   ];
 }
@@ -188,7 +229,7 @@ function spin() {
 function penalties() {
   return [
     head("벌칙 뽑기", "+ 벌칙", () => penaltyForm()),
-    h("div", { className: "card" },
+    h("div", { className: "card slot-card" },
       h("p", { className: "slot", id: "slot" }, result || "누가 걸릴까?"),
       h("button", { type: "button", className: "btn wide", onclick: spin }, "돌리기")),
     h("p", { className: "tip" }, "벌칙을 누르면 고칠 수 있어요."),
@@ -199,6 +240,6 @@ function penalties() {
 
 export function renderRec() {
   $("view-rec").replaceChildren(
-    segmented([["board", "게시판"], ["penalty", "벌칙 뽑기"]], sub, (key) => { sub = key; renderRec(); }),
+    segmented([["board", "놀거리"], ["penalty", "벌칙 뽑기"]], sub, (key) => { sub = key; renderRec(); }),
     ...(sub === "board" ? board() : penalties()));
 }
