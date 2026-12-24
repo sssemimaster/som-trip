@@ -78,6 +78,19 @@ async function firebaseStore(tripId, onData, onError) {
     await batch.commit();
   }
 
+  // 레크레이션 설명 글과 벌칙은 나중에 생겨서, 그 전에 만든 방에는 따로 한 번 넣는다.
+  const recMarker = ref("meta", "seeded-rec");
+  if (!(await fs.getDocFromServer(recMarker)).exists()) {
+    const batch = fs.writeBatch(db);
+    for (const item of SEED.games) {
+      if (!(await fs.getDocFromServer(ref("games", item.id))).exists()) batch.set(ref("games", item.id), body(item));
+    }
+    const penalties = await fs.getDocs(fs.collection(db, "trips", tripId, "penalties"));
+    if (!penalties.docs.length) for (const item of SEED.penalties) batch.set(ref("penalties", item.id), body(item));
+    batch.set(recMarker, { at: Date.now() });
+    await batch.commit();
+  }
+
   const watched = new Set();
 
   // 쓰기는 기기에 먼저 반영되고 서버 전송은 뒤에서 이어지므로 기다리지 않는다.

@@ -161,7 +161,10 @@ export function openMission() {
 
     const players = joined();
     const out = [
-      whoAmI("님의 미션 화면"),
+      h("div", { className: "mission-intro" },
+        h("p", {}, "여행이 끝날 때까지 수행해야 하는 ", h("b", {}, "비밀 미션"), "이에요."),
+        h("p", { className: "mission-example" }, h("span", {}, "예시"), "○○ 님이 안경 벗은 모습 사진 찍기")),
+      ...(me ? [whoAmI("님의 미션 화면")] : []),
       h("p", { className: "stage-help" }, "각자 자기 휴대폰에서 참여한 뒤 한 명이 '나눠 주기'를 눌러요. 미션은 받은 사람 휴대폰에서만 열려요."),
       h("div", { className: "people" }, members().map((m) => h("span", { className: keyDoc(m.id) ? "joined on" : "joined" }, keyDoc(m.id) ? `✓ ${m.name}` : m.name))),
     ];
