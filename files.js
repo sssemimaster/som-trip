@@ -13,9 +13,34 @@ const previews = new Map();
 
 export const sizeText = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))}KB` : `${(n / 1024 / 1024).toFixed(1)}MB`);
 export const filesOf = (postId) => state.data.files.filter((f) => f.postId === postId).sort((a, b) => a.createdAt - b.createdAt);
-export const failed = (error) => { console.error(error); toast("실패했어요. 인터넷을 확인해 주세요"); };
+export const failed = (error) => { console.error(error); toast(error?.userMessage ?? "실패했어요. 인터넷을 확인해 주세요"); };
 
-export async function upload(file, { postId, password }) {
+const PHOTO = /^image\/(jpeg|png|webp|heic|heif)$/;
+const PHOTO_NAME = /\.(jpe?g|png|webp|heic|heif)$/i;
+const MAX_PIXELS = 16_000_000; // 아이폰이 그릴 수 있는 크기 안쪽
+
+/** 사진은 다시 그려 저장한다. 촬영 위치·기기 같은 정보(EXIF)가 빠진다. */
+async function clean(file) {
+  if (!PHOTO.test(file.type) && !PHOTO_NAME.test(file.name)) return file;
+  try {
+    const image = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, Math.sqrt(MAX_PIXELS / (image.width * image.height)));
+    const canvas = h("canvas", { width: Math.floor(image.width * scale), height: Math.floor(image.height * scale) });
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    const want = /png/.test(file.type) ? "image/png" : "image/jpeg";
+    const blob = await new Promise((done) => canvas.toBlob(done, want, 0.92));
+    if (!blob) throw new Error("빈 사진");
+    const name = file.name.replace(/\.[^.]*$/, "") + (want === "image/png" ? ".png" : ".jpg");
+    return new File([blob], name, { type: want });
+  } catch (cause) {
+    const error = new Error("사진의 위치정보를 지울 수 없어 올리지 않았어요", { cause });
+    error.userMessage = error.message;
+    throw error;
+  }
+}
+
+export async function upload(original, { postId, password }) {
+  const file = await clean(original);
   const id = newId();
   let bytes = new Uint8Array(await file.arrayBuffer());
   const info = { name: file.name, type: file.type };
