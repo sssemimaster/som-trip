@@ -105,11 +105,12 @@ body:not([data-tab="home"]) .sea .sub, body:not([data-tab="home"]) .hero-row { d
 .after { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13.5px; color: var(--muted); }
 .after span { display: inline-block; width: 52px; font-weight: 700; color: var(--sea); }
 
-.route { margin-top: 12px; }
-.road { position: relative; height: 30px; margin: 0 12.5%; border-bottom: 3px dashed var(--silver); }
+.route { margin-top: 12px; overflow-x: auto; }
+.route .track { min-width: calc(var(--n) * 58px); }
+.road { position: relative; height: 30px; margin: 0 calc(50% / var(--n)); border-bottom: 3px dashed var(--silver); }
 .car { position: absolute; bottom: -4px; left: calc(var(--at) * 100%); font-size: 24px; translate: -50% 0; scale: -1 1; }
 .route ol { display: flex; list-style: none; margin: 8px 0 0; padding: 0; }
-.route li { flex: 1; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+.route li { flex: 1; min-width: 0; padding: 0 3px; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
 .route li span { display: block; font-size: 22px; filter: grayscale(.85); }
 .route li.passed { color: var(--night); }
 .route li.passed span { filter: none; }
