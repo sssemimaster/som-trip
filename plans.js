@@ -30,7 +30,7 @@ function placePicker(currentId, shared, onPick) {
     h("option", { value: "" }, "없음"),
     [...state.data.places].sort(byOrder).map((p) => h("option", { value: p.id }, p.name)));
   select.value = currentId;
-  const query = h("input", { type: "text", name: "query", maxLength: 40, placeholder: "장소 이름 (예: 노을앤바다 펜션)", ariaLabel: "네이버지도에서 찾을 이름" });
+  const query = h("input", { type: "text", name: "query", maxLength: 40, placeholder: "장소 이름 (예: 바다 펜션)", ariaLabel: "네이버지도에서 찾을 이름" });
   const picked = h("div", { className: "picked", hidden: true });
   const manual = h("textarea", { name: "share", rows: 2, placeholder: "https://naver.me/… 여기에 붙여넣기", ariaLabel: "네이버지도 링크" });
   const noEnter = (e) => { if (e.key === "Enter") e.preventDefault(); };
