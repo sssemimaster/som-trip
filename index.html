@@ -7,7 +7,26 @@
   <meta name="theme-color" content="#1aa3e8">
   <title>대방어 프로젝트</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231aa3e8'/><circle cx='32' cy='30' r='14' fill='%23ffd34d'/><path d='M6 42q13-9 26 0t26 0v14H6z' fill='%23ffffff'/></svg>">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
+  <!-- 배포 뒤 브라우저에 남은 옛 파일이 섞이지 않게 한다. 파일을 고치면 v 숫자를 모두 올린다. -->
+  <script type="importmap">
+{
+  "imports": {
+    "./app.js": "./app.js?v=3",
+    "./firebase-config.js": "./firebase-config.js?v=3",
+    "./home.js": "./home.js?v=3",
+    "./money.js": "./money.js?v=3",
+    "./photos.js": "./photos.js?v=3",
+    "./plans.js": "./plans.js?v=3",
+    "./rec.js": "./rec.js?v=3",
+    "./seed.js": "./seed.js?v=3",
+    "./settle.js": "./settle.js?v=3",
+    "./social.js": "./social.js?v=3",
+    "./store.js": "./store.js?v=3",
+    "./ui.js": "./ui.js?v=3"
+  }
+}
+  </script>
 </head>
 <body>
   <header class="hero">
@@ -50,6 +69,6 @@
   <dialog id="dialog"></dialog>
   <div class="toast" id="toast" role="status"></div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>
