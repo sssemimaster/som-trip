@@ -9,7 +9,7 @@ export const peek = (item) => opened.get(keyOf(item)) ?? null;
 export const remember = (item, value, key, password) => opened.set(keyOf(item), { value, key, password });
 export const forget = (item) => opened.delete(keyOf(item));
 
-export function unlock(item) {
+export function unlock(item, after) {
   openForm({
     title: "비공개 내용 열기",
     saveLabel: "열기",
@@ -19,6 +19,7 @@ export function unlock(item) {
       if (!result) return "암호가 달라요.";
       remember(item, result.value, result.key, password);
       state.rerender();
+      await after?.(password);
     },
   });
 }

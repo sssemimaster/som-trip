@@ -2,7 +2,7 @@ import { createStore, newId, shared, tripIdFromUrl, EAGER } from "./store.js";
 import { TRIP_DATE } from "./seed.js";
 import { $, h, state, member, pickMe, copy, readLocal, writeLocal } from "./ui.js";
 import { renderHome, tick } from "./home.js";
-import { renderPlans } from "./plans.js";
+import { renderPlans, addShared } from "./plans.js";
 import { renderSocial } from "./social.js";
 import { renderPhotos } from "./photos.js";
 import { renderMoney } from "./money.js";
@@ -15,6 +15,7 @@ let tab = "home";
 /** 보이는 화면만 다시 그린다. */
 function render() {
   $("me").textContent = member(state.me) ? `👤 ${member(state.me).name}` : "👤 내 이름 고르기";
+  $("me").classList.toggle("unset", !member(state.me));
   VIEWS[tab]();
   $("stage").refresh?.();
 }
@@ -64,12 +65,40 @@ function showGate() {
       }, "새 여행방 만들기"))));
 }
 
+/** 다른 앱에서 '공유'로 보낸 글. 읽은 뒤에는 주소에서 지운다. */
+function readShare() {
+  const query = new URLSearchParams(location.search);
+  const text = query.get("text") || query.get("title") || "";
+  const url = query.get("url") || "";
+  if (!text && !url) return "";
+  history.replaceState(null, "", location.pathname + location.hash);
+  return text.includes(url) ? text : `${text}\n${url}`;
+}
+
+function installable() {
+  document.head.append(h("link", { rel: "manifest", href: "manifest.webmanifest" }));
+  addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    const button = $("install");
+    button.hidden = false;
+    button.onclick = () => { button.hidden = true; event.prompt(); };
+  });
+}
+
 async function start() {
   renderDday();
   $("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); };
   $("me").onclick = () => state.store && pickMe();
   addEventListener("hashchange", () => location.reload());
   setInterval(() => { if (tab === "home") tick(); }, 1000);
+
+  // 안드로이드에서 앱으로 설치하면 네이버지도의 '공유'를 받을 수 있다.
+  // (아이폰은 지원하지 않고, 설치 파일이 있으면 홈 화면 아이콘이 방 주소를 잃으므로 안드로이드에만 붙인다.)
+  if (/Android/i.test(navigator.userAgent)) installable();
+  let incoming = readShare();
+  // 설치한 앱이나 공유로 열면 주소에 방 열쇠가 없으므로 마지막 방을 연다.
+  const last = readLocal("som-trip-id");
+  if (shared && !tripIdFromUrl() && last) history.replaceState(null, "", `${location.pathname}#t=${last}`);
 
   const tripId = tripIdFromUrl();
   if (shared && !tripId) { showGate(); return; }
@@ -88,7 +117,16 @@ async function start() {
       : `문제가 생겼어요. 새로고침해 주세요. (${error?.code ?? error?.message ?? "알 수 없는 오류"})`);
   };
   try {
-    state.store = await createStore(tripId, (col, items) => { state.data[col] = items; render(); }, fail);
+    state.store = await createStore(tripId, (col, items) => {
+      state.data[col] = items;
+      render();
+      if (col === "places" && incoming) {
+        const text = incoming;
+        incoming = "";
+        showTab("plan");
+        addShared(text);
+      }
+    }, fail);
     for (const col of EAGER) state.store.watch(col);
     showTab(tab);
   } catch (error) {

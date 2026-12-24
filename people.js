@@ -7,6 +7,7 @@ export function peoplePicker({ min, max, button, onDone }) {
   const chosen = new Set(names.slice(0, max));
   const box = h("div", { className: "picker" });
   const draw = () => box.replaceChildren(
+    h("p", { className: "picker-count" }, `참여 ${chosen.size}명`),
     h("div", { className: "people" }, names.map((name) => h("button", {
       type: "button", className: chosen.has(name) ? "person on" : "person", ariaPressed: String(chosen.has(name)),
       onclick: () => {

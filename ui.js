@@ -2,9 +2,9 @@
 import { newId } from "./store.js";
 
 export const state = {
-  data: { members: [], plans: [], places: [], polls: [], expenses: [], posts: [], comments: [], photos: [], games: [], penalties: [], files: [], tiles: [] },
+  data: { members: [], plans: [], places: [], polls: [], expenses: [], posts: [], comments: [], photos: [], games: [], penalties: [], files: [], missions: [] },
   store: null,
-  me: readLocal("som-trip-me"),
+  me: readLocal("som-trip-me-v2"),
   rerender: () => {},
 };
 
@@ -24,12 +24,15 @@ export function writeLocal(key, value) { try { localStorage.setItem(key, value);
 /** 열려 있는 창 위에도 알림이 보이도록 옮긴다. */
 const topLayer = () => ($("dialog").open ? $("dialog") : $("stage").open ? $("stage") : document.body);
 
+let toastBox = null;
 export function toast(message) {
-  topLayer().append($("toast"));
-  $("toast").textContent = message;
-  $("toast").classList.add("show");
+  // 창을 비우면 그 안에 옮겨 둔 알림도 문서에서 빠지므로, 요소를 붙들어 두고 다시 붙인다.
+  toastBox ??= $("toast");
+  topLayer().append(toastBox);
+  toastBox.textContent = message;
+  toastBox.classList.add("show");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => $("toast").classList.remove("show"), 1900);
+  toast.timer = setTimeout(() => toastBox.classList.remove("show"), 1900);
 }
 
 export async function copy(text, done) {
@@ -44,7 +47,7 @@ export const nameOf = (id) => member(id)?.name ?? "(알 수 없음)";
 
 export function setMe(id) {
   state.me = id;
-  writeLocal("som-trip-me", id);
+  writeLocal("som-trip-me-v2", id);
   state.rerender();
 }
 
@@ -58,16 +61,17 @@ export function requireMe() {
 export function pickMe() {
   const dialog = $("dialog");
   dialog.replaceChildren(
-    h("h2", {}, "이 휴대폰은 누구 것인가요?"),
+    h("h2", { tabIndex: -1, autofocus: true }, "이 휴대폰은 누구 것인가요?"),
     h("div", { className: "people" }, members().map((m) =>
       h("button", { type: "button", className: m.id === state.me ? "person on" : "person", onclick: () => { dialog.close(); setMe(m.id); } }, m.name))),
     h("div", { className: "actions" },
       h("button", { type: "button", className: "btn ghost", onclick: () => dialog.close() }, "닫기"),
-      h("button", { type: "button", className: "btn", onclick: () => { dialog.close(); memberForm(); } }, "+ 내 이름 추가")));
+      h("button", { type: "button", className: "btn", onclick: () => { dialog.close(); memberForm(undefined, true); } }, "+ 내 이름 추가")));
   dialog.showModal();
 }
 
-export function memberForm(target) {
+/** asMe: "내 이름 추가"로 들어온 경우에만 이 휴대폰의 이름으로 지정한다. */
+export function memberForm(target, asMe = false) {
   openForm({
     title: target ? "팀원 수정" : "팀원 추가",
     fields: [
@@ -80,7 +84,7 @@ export function memberForm(target) {
       if (state.data.members.some((m) => m.name === v.name && m.id !== target?.id)) return "같은 이름이 이미 있어요.";
       const id = target?.id ?? newId();
       await state.store.put("members", { id, ...v, ready: target?.ready ?? false, order: target?.order ?? Date.now() });
-      if (!member(state.me)) setMe(id);
+      if (asMe && !target) setMe(id);
     },
     onDelete: target && (async () => {
       const used = state.data.expenses.some((e) => e.payer === target.id || e.participants.includes(target.id));
@@ -102,7 +106,7 @@ export function openForm({ title, fields, onSave, onDelete, saveLabel = "저장"
   const rows = fields.map((f) => {
     if (f.type === "node") {
       inputs[f.key] = f.read;
-      return h("label", { className: "field" }, f.label, f.node);
+      return h("div", { className: "field" }, f.label, f.node);
     }
     if (f.type === "checkbox") {
       const box = h("input", { type: "checkbox", name: f.key, checked: Boolean(f.value) });
@@ -119,7 +123,7 @@ export function openForm({ title, fields, onSave, onDelete, saveLabel = "저장"
     if (f.type === "select") {
       input = h("select", {}, f.options.map(([value, label]) => h("option", { value }, label)));
     } else if (f.type === "textarea") {
-      input = h("textarea", { rows: f.rows || 3, maxLength: 500 });
+      input = h("textarea", { rows: f.rows || 3, maxLength: f.maxLength || 500 });
     } else {
       input = h("input", { type: f.type || "text" });
       if (input.type === "text" || input.type === "password") input.maxLength = f.maxLength || 80;
@@ -147,7 +151,9 @@ export function openForm({ title, fields, onSave, onDelete, saveLabel = "저장"
   form.onsubmit = async (event) => {
     event.preventDefault();
     const values = Object.fromEntries(Object.entries(inputs).map(([k, get]) => [k, get()]));
-    const message = await onSave(values);
+    const submit = form.querySelector("button[type=submit]");
+    submit.disabled = true; // 두 번 눌려 두 번 저장되지 않게
+    const message = await onSave(values).finally(() => { submit.disabled = false; });
     if (message) { error.textContent = message; error.hidden = false; } else dialog.close();
   };
 
@@ -180,3 +186,8 @@ export function openStage(title, body, onClose) {
   stage.showModal();
   return stage;
 }
+
+/** 지금 어느 이름으로 올라가는지 보여 주고 바로 바꿀 수 있게 한다. */
+export const whoAmI = (tail = "이름으로 올라가요") => h("p", { className: "who" },
+  h("span", {}, member(state.me) ? h("b", {}, member(state.me).name) : "이름을 고르면", member(state.me) ? ` ${tail}` : " 올릴 수 있어요"),
+  h("button", { type: "button", onclick: () => { document.getElementById("dialog").close(); pickMe(); } }, member(state.me) ? "내가 아니에요" : "이름 고르기"));

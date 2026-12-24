@@ -2,7 +2,7 @@
 import { newId } from "./store.js";
 import { parseShare, mapUrl, isNaverLink } from "./naver.js";
 import { TRIP_DATE } from "./seed.js";
-import { $, h, state, byOrder, openForm, head, editButton, segmented, copy } from "./ui.js";
+import { $, h, state, byOrder, openForm, head, editButton, segmented, copy, toast } from "./ui.js";
 
 let sub = "plan";
 const CATEGORIES = ["모임", "장보기", "숙소", "맛집", "놀거리", "기타"];
@@ -22,18 +22,97 @@ export async function sharePlace(p) {
   copy(`${text}\n${url}`, "장소를 복사했어요");
 }
 
-function planForm(plan) {
+/** 일정 창 안의 장소 고르기: 저장된 장소를 고르거나, 네이버지도에서 찾아 복사한 내용을 붙여넣는다. */
+function placePicker(currentId, shared, onPick) {
+  let found = null;
+  const select = h("select", { name: "placeId", ariaLabel: "저장된 장소" },
+    h("option", { value: "" }, "없음"),
+    [...state.data.places].sort(byOrder).map((p) => h("option", { value: p.id }, p.name)));
+  select.value = currentId;
+  const query = h("input", { type: "text", name: "query", maxLength: 40, placeholder: "장소 이름 (예: 노을앤바다 펜션)", ariaLabel: "네이버지도에서 찾을 이름" });
+  const picked = h("div", { className: "picked", hidden: true });
+  const manual = h("textarea", { name: "share", rows: 3, hidden: true, placeholder: "여기에 길게 눌러 붙여넣기", ariaLabel: "복사한 장소 붙여넣기" });
+
+  const use = (text) => {
+    const place = parseShare(text);
+    if (!place.name) { toast("장소 이름을 찾지 못했어요"); return; }
+    found = place;
+    select.value = "";
+    picked.hidden = false;
+    picked.replaceChildren(
+      h("div", { className: "grow" }, h("b", {}, `✓ ${place.name}`), h("small", {}, place.address || "주소 없음"), place.link && h("small", {}, "정확한 위치 링크 있음")),
+      h("button", { type: "button", className: "edit", onclick: () => { found = null; picked.hidden = true; manual.value = ""; } }, "취소"));
+    onPick(place.name);
+  };
+  manual.oninput = () => use(manual.value);
+  // 검색어 칸에서 Enter 를 누르면 저장이 아니라 검색을 한다.
+  query.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); node.querySelector(".naver-btn").click(); } };
+  select.onchange = () => {
+    found = null;
+    picked.hidden = true;
+    if (select.value) onPick(select.selectedOptions[0].textContent);
+  };
+
+  const node = h("div", { className: "place-picker" },
+    select,
+    h("p", { className: "or" }, "새 장소를 네이버지도에서 가져오기"),
+    h("div", { className: "search-row" }, query,
+      h("button", {
+        type: "button", className: "naver-btn",
+        onclick: () => {
+          const q = query.value.trim();
+          if (!q) { toast("장소 이름을 적어 주세요"); query.focus(); return; }
+          open(mapUrl({ name: q }), "_blank", "noopener");
+        },
+      }, "찾기")),
+    h("p", { className: "tip" }, "지도에서 장소를 고르고 공유 → 복사한 뒤 돌아와 아래를 누르세요."),
+    h("button", {
+      type: "button", className: "btn ghost wide paste",
+      onclick: async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text.trim()) { use(text); return; }
+          toast("복사한 내용이 없어요");
+        } catch {
+          manual.hidden = false;
+          manual.focus();
+        }
+      },
+    }, "복사한 장소 붙여넣기"),
+    manual, picked);
+  if (shared) use(shared);
+
+  /** 저장할 장소 id. 새 장소는 장소 목록에도 함께 넣는다. */
+  const resolve = async () => {
+    if (!found) return select.value;
+    const same = state.data.places.find((p) => (found.link && p.link === found.link) || (p.name === found.name && p.address === found.address));
+    if (same) return same.id;
+    const id = newId();
+    await state.store.put("places", { id, order: Date.now(), category: "기타", name: found.name, address: found.address, phone: "", link: found.link, memo: "" });
+    return id;
+  };
+  return { node, resolve, name: () => found?.name ?? (select.value ? select.selectedOptions[0].textContent : "") };
+}
+
+export function planForm(plan, shared = "") {
+  const fill = (name) => {
+    const title = document.querySelector("#dialog [name=title]");
+    if (title && !title.value.trim()) title.value = name;
+  };
+  const picker = placePicker((plan && placeOf(plan)?.id) || "", shared, fill);
   openForm({
     title: plan ? "일정 수정" : "일정 추가",
     fields: [
       { key: "day", label: "날짜", type: "date", value: plan?.day ?? TRIP_DATE, required: true },
       { key: "time", label: "시간 (비워도 됨)", type: "time", value: plan?.time },
-      { key: "title", label: "할 일", value: plan?.title, required: true },
-      { key: "placeId", label: "장소 연결", type: "select", value: (plan && placeOf(plan)?.id) || "", options: [["", "없음"], ...[...state.data.places].sort(byOrder).map((p) => [p.id, p.name])] },
+      { key: "title", label: "할 일 (비우면 장소 이름)", value: plan?.title },
+      { key: "place", label: "장소", type: "node", node: picker.node, read: () => picker.resolve },
       { key: "memo", label: "메모", type: "textarea", value: plan?.memo },
     ],
-    async onSave(v) {
-      if (!v.title) return "할 일을 입력해 주세요.";
+    async onSave({ place, ...v }) {
+      v.title ||= picker.name();
+      if (!v.title) return "할 일을 적거나 장소를 골라 주세요.";
+      v.placeId = await place();
       const [hh, mm] = v.time.split(":").map(Number);
       // 시간이 바뀌지 않았으면 기존 순서를 지키고, 시간이 없으면 그날 맨 뒤에 둔다.
       const order = plan && plan.time === v.time && plan.day === v.day ? plan.order
@@ -43,6 +122,7 @@ function planForm(plan) {
     },
     onDelete: plan && (() => state.store.remove("plans", plan.id)),
   });
+  if (shared) fill(picker.name());
 }
 
 function planList() {
@@ -95,7 +175,9 @@ function placeList() {
   const out = (href, text, cls = "") => h("a", { href, className: cls, target: "_blank", rel: "noopener noreferrer" }, text);
   return [
     head("장소", "+ 장소", () => placeForm()),
-    h("p", { className: "tip" }, "네이버지도에서 장소를 찾아 공유 → 복사한 뒤 '+ 장소'에 붙여넣으면 정확한 위치가 저장돼요."),
+    h("p", { className: "tip" }, /Android/i.test(navigator.userAgent)
+      ? "이 사이트를 크롬에서 앱으로 설치하면 네이버지도의 '공유'에서 바로 보낼 수 있어요."
+      : "네이버지도에서 장소를 찾아 공유 → 복사한 뒤 '+ 장소'에 붙여넣으면 정확한 위치가 저장돼요."),
     ...[...state.data.places].sort(byOrder).map((p) => h("article", { className: "card" },
       h("div", { className: "row" },
         h("div", { className: "grow" },
@@ -110,6 +192,12 @@ function placeList() {
         p.phone && h("a", { href: `tel:${p.phone.replace(/[^0-9+]/g, "")}` }, "전화"),
         /^https?:\/\//i.test(p.link || "") && !isNaverLink(p.link) && out(p.link, "링크")))),
   ];
+}
+
+/** 네이버지도 앱의 '공유'로 들어온 장소를 일정에 넣는다. */
+export function addShared(text) {
+  sub = "plan";
+  planForm(undefined, text);
 }
 
 export function renderPlans() {
