@@ -269,22 +269,38 @@ body:not([data-tab="home"]) .sea .sub, body:not([data-tab="home"]) .hero-row { d
 .done-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
 /* ---------- 게시판 ---------- */
-.post-list { background: var(--card); border-radius: 16px; border: 1px solid var(--line); overflow: hidden; }
-.post-row { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 13px 15px; }
-.post-row:last-child { border-bottom: 0; }
-.post-row:active { background: var(--frost); }
-.post-row b { display: block; font-weight: 750; }
-.post-row small, .post-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12.5px; color: var(--muted); }
-.badge { display: inline-block; margin-right: 6px; border-radius: 6px; padding: 0 6px; background: var(--night); color: #fff; font-size: 11px; vertical-align: 2px; }
-.post { padding-bottom: 20px; }
-.post-title { font-family: var(--display); font-weight: 400; font-size: 25px; color: var(--ink); margin: 6px 0; line-height: 1.3; }
-.post-meta { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--silver); }
-.supplies { background: #fff0d4; border-radius: 12px; padding: 10px 14px; font-size: 14px; }
-.post-body { white-space: pre-wrap; background: #fff; border-radius: 16px; padding: 16px; line-height: 1.75; margin-bottom: 12px; }
-.attach { background: #fff; border-radius: 16px; overflow: hidden; margin-bottom: 8px; }
-.card .attach { margin: 0; }
-.attach-image { display: block; width: 100%; min-height: 80px; background: var(--line); }
-.attach-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.bunting { display: flex; justify-content: space-between; align-items: flex-start; height: 40px; margin: 14px -4px 0; border-top: 2px solid var(--night); }
+.bunting i { width: 7%; max-width: 34px; height: 24px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.rec-head { text-align: center; margin: 4px 0 18px; }
+.rec-head h2 { font-size: 30px; line-height: 1.3; word-break: keep-all; }
+.rec-head .pick { margin-top: 10px; border-radius: 99px; background: var(--coral); box-shadow: 0 4px 0 #9c2b19; }
+.rec-head .pick:active { transform: translateY(3px); box-shadow: 0 1px 0 #9c2b19; }
+.post-list { display: grid; gap: 18px; }
+.post-row, .post-cover { position: relative; overflow: hidden; background: var(--bg); color: var(--fg); }
+.post-row { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; width: 100%; min-height: 148px; text-align: left; border: 0; border-radius: 22px; padding: 18px; box-shadow: 0 7px 0 var(--shade); transform: rotate(-1deg); transition: transform .15s; }
+.post-row:nth-child(even) { transform: rotate(1deg); }
+.post-row:active { transform: translateY(4px); box-shadow: 0 3px 0 var(--shade); }
+.post-row.lit, .post-row.chosen { transform: scale(1.04); outline: 4px solid var(--night); outline-offset: 3px; }
+.post-row b { position: relative; z-index: 1; max-width: calc(100% - 82px); font-family: var(--display); font-weight: 400; font-size: 25px; line-height: 1.25; word-break: keep-all; }
+.sticker { position: relative; z-index: 1; max-width: calc(100% - 60px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; color: var(--night); border-radius: 8px; padding: 3px 9px; font-size: 12.5px; font-weight: 700; transform: rotate(-1.5deg); }
+.post-row small { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; font-weight: 700; }
+.post-row .go { border: 2px solid currentColor; border-radius: 99px; padding: 2px 11px; }
+.emblem { position: absolute; right: 10px; top: 12px; width: 92px; height: 92px; opacity: .9; transform: rotate(9deg); pointer-events: none; }
+.emblem svg { width: 100%; height: 100%; }
+.add-game { display: block; width: 100%; margin-top: 24px; border: 3px dashed #9db2c8; border-radius: 22px; background: none; padding: 18px; font-family: var(--display); font-size: 19px; color: var(--sea); }
+.post-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12.5px; }
+.post-cover { border-radius: 22px; padding: 22px 18px 16px; margin: 4px 0 14px; box-shadow: 0 6px 0 var(--shade); }
+.post-cover .post-title { color: var(--fg); position: relative; z-index: 1; max-width: calc(100% - 80px); font-family: var(--display); font-weight: 400; font-size: 28px; margin: 0 0 10px; line-height: 1.3; word-break: keep-all; }
+.post-cover .post-meta { position: relative; z-index: 1; margin: 0; }
+.supplies { background: #fff3da; border: 2px dashed #e0a43f; border-radius: 14px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; }
+.rule-card { background: #fff; border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; line-height: 1.7; white-space: pre-wrap; }
+.rule-card h4 { display: inline-block; margin: 0 0 8px; background: var(--night); color: var(--amber); border-radius: 99px; padding: 2px 13px; font-family: var(--display); font-weight: 400; font-size: 16px; }
+.rule-card p { margin: 0 0 4px; }
+.rule-card .step { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 9px; }
+.step i { flex: none; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%; display: grid; place-items: center; background: var(--coral); color: #fff; font-style: normal; font-weight: 800; font-size: 13px; }
+.slot-card { background: var(--night); color: #fff; border: 0; border-radius: 22px; box-shadow: 0 7px 0 #050c1c; }
+.slot-card .slot, .slot-card .slot.landed { color: var(--amber); }
+.slot-card .btn { background: var(--coral); }
 .post-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .locked { display: flex; align-items: center; gap: 12px; background: #e3ebf4; border-style: dashed; border-color: var(--silver); }
 .lock-badge { font-size: 24px; }
@@ -303,6 +319,7 @@ body:not([data-tab="home"]) .sea .sub, body:not([data-tab="home"]) .hero-row { d
 .place-picker .paste { margin: 8px 0; }
 .picked { display: flex; gap: 8px; align-items: flex-start; border: 2px solid #03c75a; border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
 .picked small { display: block; color: var(--muted); }
+.picked input { margin: 4px 0; font-weight: 700; }
 
 /* ---------- 탭·창 ---------- */
 .tabs { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: 540px; margin: 0 auto; z-index: 5; display: flex; background: var(--night); border-radius: 22px; padding: 6px 4px; box-shadow: 0 8px 22px rgba(14, 31, 61, .3); }
