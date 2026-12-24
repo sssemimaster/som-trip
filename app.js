@@ -89,7 +89,7 @@ async function start() {
     console.error(error);
     notice(error?.code === "permission-denied"
       ? "저장 권한이 없어요. Firebase 규칙을 새 내용으로 게시해 주세요."
-      : "저장 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.");
+      : `문제가 생겼어요. 새로고침해 주세요. (${error?.code ?? error?.message ?? "알 수 없는 오류"})`);
   };
   try {
     state.store = await createStore(tripId, (col, items) => { state.data[col] = items; render(); }, fail);
