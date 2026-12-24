@@ -2,9 +2,9 @@
 import { firebaseConfig } from "./firebase-config.js";
 import { SEED } from "./seed.js";
 
-export const COLLECTIONS = ["members", "plans", "places", "polls", "expenses", "posts", "comments", "photos", "games", "penalties"];
+export const COLLECTIONS = ["members", "plans", "places", "polls", "expenses", "posts", "comments", "photos", "games", "penalties", "files", "chunks", "tiles"];
 /** 처음부터 받아 오는 목록. 사진은 필요할 때 받는다. */
-export const EAGER = COLLECTIONS.filter((c) => c !== "photos");
+export const EAGER = COLLECTIONS.filter((c) => c !== "photos" && c !== "chunks");
 export const shared = Boolean(firebaseConfig);
 
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
@@ -37,7 +37,9 @@ function localStore(onData) {
   };
   return {
     watch(col) { onData(col, data[col] ??= []); },
+    async fetch(col, field, value) { return (data[col] ?? []).filter((x) => x[field] === value); },
     async put(col, item) {
+      data[col] ??= [];
       const i = data[col].findIndex((x) => x.id === item.id);
       if (i < 0) data[col].push(item); else data[col][i] = item;
       save(col);
@@ -91,9 +93,13 @@ async function firebaseStore(tripId, onData, onError) {
         onError,
       );
     },
+    async fetch(col, field, value) {
+      const snap = await fs.getDocs(fs.query(fs.collection(db, "trips", tripId, col), fs.where(field, "==", value)));
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    },
     async put(col, item) {
-      // 사진은 서버 저장이 끝나야 "올렸어요"라고 알린다.
-      if (col === "photos") return fs.setDoc(ref(col, item.id), body(item));
+      // 사진·파일은 서버 저장이 끝나야 "올렸어요"라고 알린다.
+      if (["photos", "files", "chunks"].includes(col)) return fs.setDoc(ref(col, item.id), body(item));
       send(fs.setDoc(ref(col, item.id), body(item)));
     },
     async remove(col, id) { send(fs.deleteDoc(ref(col, id))); },

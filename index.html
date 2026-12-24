@@ -4,46 +4,72 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#1aa3e8">
+  <meta name="theme-color" content="#0E1F3D">
   <title>대방어 프로젝트</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231aa3e8'/><circle cx='32' cy='30' r='14' fill='%23ffd34d'/><path d='M6 42q13-9 26 0t26 0v14H6z' fill='%23ffffff'/></svg>">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230E1F3D'/><circle cx='32' cy='36' r='15' fill='%23FF6A4D'/><path d='M0 36h64v28H0z' fill='%231E5F8C'/></svg>">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-han-sans@5.3.1/index.css">
+  <link rel="stylesheet" href="style.css?v=4">
   <!-- 배포 뒤 브라우저에 남은 옛 파일이 섞이지 않게 한다. 파일을 고치면 v 숫자를 모두 올린다. -->
   <script type="importmap">
 {
-  "imports": {
-    "./app.js": "./app.js?v=3",
-    "./firebase-config.js": "./firebase-config.js?v=3",
-    "./home.js": "./home.js?v=3",
-    "./money.js": "./money.js?v=3",
-    "./photos.js": "./photos.js?v=3",
-    "./plans.js": "./plans.js?v=3",
-    "./rec.js": "./rec.js?v=3",
-    "./seed.js": "./seed.js?v=3",
-    "./settle.js": "./settle.js?v=3",
-    "./social.js": "./social.js?v=3",
-    "./store.js": "./store.js?v=3",
-    "./ui.js": "./ui.js?v=3"
-  }
+ "imports": {
+  "./app.js": "./app.js?v=4",
+  "./files.js": "./files.js?v=4",
+  "./firebase-config.js": "./firebase-config.js?v=4",
+  "./games.js": "./games.js?v=4",
+  "./halli.js": "./halli.js?v=4",
+  "./home.js": "./home.js?v=4",
+  "./marble.js": "./marble.js?v=4",
+  "./money.js": "./money.js?v=4",
+  "./naver.js": "./naver.js?v=4",
+  "./people.js": "./people.js?v=4",
+  "./photos.js": "./photos.js?v=4",
+  "./plans.js": "./plans.js?v=4",
+  "./rec.js": "./rec.js?v=4",
+  "./secret.js": "./secret.js?v=4",
+  "./seed.js": "./seed.js?v=4",
+  "./settle.js": "./settle.js?v=4",
+  "./social.js": "./social.js?v=4",
+  "./store.js": "./store.js?v=4",
+  "./ui.js": "./ui.js?v=4",
+  "./vault.js": "./vault.js?v=4"
+ }
 }
   </script>
 </head>
-<body>
-  <header class="hero">
-    <div class="sun" aria-hidden="true"></div>
+<body data-tab="home">
+  <header class="sea">
+    <svg class="scene" viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0E1F3D"/><stop offset=".45" stop-color="#3D3F73"/>
+          <stop offset=".75" stop-color="#C4556A"/><stop offset="1" stop-color="#FF9A52"/>
+        </linearGradient>
+      </defs>
+      <rect width="400" height="172" fill="url(#sky)"/>
+      <circle cx="300" cy="172" r="46" fill="#FFB84D"/>
+      <path d="M0 172l38-13 30 5 26-9 34 17z" fill="#1B2A52"/>
+      <rect y="171" width="400" height="69" fill="#1E5F8C"/>
+      <g stroke="#FFB84D" stroke-width="3" stroke-linecap="round" class="glint">
+        <path d="M272 181h56M282 191h36M291 201h19"/>
+      </g>
+      <g class="wave w1"><path fill="#174E78" d="M0 198q25-9 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V240H0z"/></g>
+      <g class="swimmer"><g fill="#C9D6E3"><path d="M0 8C8 0 24-1 34 6l9-6-2 9 2 9-9-6C24 19 8 17 0 8z"/><circle cx="9" cy="6.5" r="1.6" fill="#0E1F3D"/><path d="M6 9.5h24" stroke="#FFB84D" stroke-width="1.6" fill="none"/></g></g>
+      <g class="wave w2"><path fill="#123C63" d="M0 220q25-9 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V240H0z"/></g>
+    </svg>
     <div class="wrap">
-      <p class="club">건국대 SOM</p>
-      <h1>대방어 프로젝트 <span class="fish" aria-hidden="true">🐟</span></h1>
-      <p class="sub">12.26(토) 오후 2시, 강남구청에서 대부도로</p>
-      <div class="hero-row">
+      <div class="topline">
+        <span>건국대 SOM</span>
         <span class="dday" id="dday"></span>
+      </div>
+      <h1>대방어 프로젝트</h1>
+      <p class="sub">12월 26일 토요일, 강남구청에서 대부도로</p>
+      <div class="hero-row">
         <button type="button" class="chip" id="me">👤 내 이름 고르기</button>
-        <button type="button" class="chip" id="share" hidden>초대 링크</button>
+        <button type="button" class="chip" id="share" hidden>초대 링크 복사</button>
       </div>
     </div>
-    <svg class="wave" viewBox="0 0 400 30" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 16Q50 0 100 16T200 16T300 16T400 16V30H0Z"/>
-    </svg>
   </header>
 
   <main class="wrap">
@@ -53,22 +79,25 @@
     <section id="view-talk" class="view" hidden></section>
     <section id="view-photo" class="view" hidden></section>
     <section id="view-money" class="view" hidden></section>
+    <section id="view-play" class="view" hidden></section>
     <section id="view-rec" class="view" hidden></section>
     <section id="view-gate" class="view" hidden></section>
   </main>
 
   <nav class="tabs" id="tabs">
-    <button type="button" data-tab="home" aria-current="page"><b>🏠</b>홈</button>
-    <button type="button" data-tab="plan"><b>🗓️</b>일정</button>
-    <button type="button" data-tab="talk"><b>💬</b>소통</button>
-    <button type="button" data-tab="photo"><b>📷</b>사진</button>
-    <button type="button" data-tab="money"><b>💰</b>지출</button>
-    <button type="button" data-tab="rec"><b>🎉</b>레크</button>
+    <button type="button" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈</button>
+    <button type="button" data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>일정</button>
+    <button type="button" data-tab="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v11H10l-5 4z"/><path d="M9 10h6"/></svg>소통</button>
+    <button type="button" data-tab="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.5-3h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진</button>
+    <button type="button" data-tab="money"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M15 12.5h6M7 3h10"/></svg>지출</button>
+    <button type="button" data-tab="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01"/></svg>게임</button>
+    <button type="button" data-tab="rec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 1 6 6c0 4 2 5 2 7H4c0-2 2-3 2-7a6 6 0 0 1 6-6z"/><path d="M10 20h4"/></svg>레크</button>
   </nav>
 
+  <dialog id="stage"></dialog>
   <dialog id="dialog"></dialog>
   <div class="toast" id="toast" role="status"></div>
 
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

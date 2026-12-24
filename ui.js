@@ -2,7 +2,7 @@
 import { newId } from "./store.js";
 
 export const state = {
-  data: { members: [], plans: [], places: [], polls: [], expenses: [], posts: [], comments: [], photos: [], games: [], penalties: [] },
+  data: { members: [], plans: [], places: [], polls: [], expenses: [], posts: [], comments: [], photos: [], games: [], penalties: [], files: [], tiles: [] },
   store: null,
   me: readLocal("som-trip-me"),
   rerender: () => {},
@@ -21,7 +21,11 @@ export function h(tag, props = {}, ...children) {
 export function readLocal(key) { try { return localStorage.getItem(key); } catch { return null; } }
 export function writeLocal(key, value) { try { localStorage.setItem(key, value); } catch { /* 무시 */ } }
 
+/** 열려 있는 창 위에도 알림이 보이도록 옮긴다. */
+const topLayer = () => ($("dialog").open ? $("dialog") : $("stage").open ? $("stage") : document.body);
+
 export function toast(message) {
+  topLayer().append($("toast"));
   $("toast").textContent = message;
   $("toast").classList.add("show");
   clearTimeout(toast.timer);
@@ -96,6 +100,15 @@ export function openForm({ title, fields, onSave, onDelete, saveLabel = "저장"
   const error = h("p", { className: "error", hidden: true });
 
   const rows = fields.map((f) => {
+    if (f.type === "node") {
+      inputs[f.key] = f.read;
+      return h("label", { className: "field" }, f.label, f.node);
+    }
+    if (f.type === "checkbox") {
+      const box = h("input", { type: "checkbox", name: f.key, checked: Boolean(f.value) });
+      inputs[f.key] = () => box.checked;
+      return h("label", { className: "toggle" }, box, f.label);
+    }
     if (f.type === "checks") {
       const boxes = f.options.map(([value]) => h("input", { type: "checkbox", value, checked: f.value.includes(value) }));
       inputs[f.key] = () => boxes.filter((b) => b.checked).map((b) => b.value);
@@ -115,7 +128,9 @@ export function openForm({ title, fields, onSave, onDelete, saveLabel = "저장"
     input.value = f.value ?? "";
     input.required = Boolean(f.required);
     input.name = f.key;
-    inputs[f.key] = () => input.value.trim();
+    if (f.placeholder) input.placeholder = f.placeholder;
+    if (f.onInput) input.oninput = () => f.onInput(input.value, (key, value) => { const el = dialog.querySelector(`[name=${key}]`); if (el && value) el.value = value; });
+    inputs[f.key] = () => (f.type === "password" ? input.value : input.value.trim());
     return h("label", { className: "field" }, f.label, input);
   });
 
@@ -152,4 +167,16 @@ export const segmented = (items, current, onPick) =>
 
 export function when(ms) {
   return new Date(ms).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" });
+}
+
+/** 게임처럼 화면 전체를 쓰는 창. refresh 를 정해 두면 데이터가 바뀔 때 다시 그린다. */
+export function openStage(title, body, onClose) {
+  const stage = $("stage");
+  stage.replaceChildren(
+    h("header", {}, h("h2", {}, title), h("button", { type: "button", ariaLabel: "닫기", onclick: () => stage.close() }, "✕")),
+    body);
+  stage.refresh = null;
+  stage.onclose = () => { stage.refresh = null; onClose?.(); stage.replaceChildren(); };
+  stage.showModal();
+  return stage;
 }

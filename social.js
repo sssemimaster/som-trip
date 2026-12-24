@@ -1,5 +1,7 @@
 // 팀원 의견 공유: 게시판(댓글·반응)과 투표.
 import { newId } from "./store.js";
+import { seal } from "./secret.js";
+import { peek, remember, forget, lockedCard, PRIVATE_FIELDS, checkPrivate } from "./vault.js";
 import { $, h, state, byOrder, member, nameOf, requireMe, openForm, head, editButton, segmented, toast, when } from "./ui.js";
 
 let sub = "board";
@@ -8,7 +10,10 @@ const commentForms = new Map(); // 다시 그려도 쓰던 댓글이 남도록 �
 
 const composer = (() => {
   const input = h("textarea", { rows: 2, maxLength: 500, placeholder: "하고 싶은 말, 아이디어, 건의 무엇이든", ariaLabel: "새 글" });
-  const form = h("form", { className: "card composer" }, input, h("button", { type: "submit", className: "btn" }, "올리기"));
+  const form = h("form", { className: "card composer" }, input,
+    h("div", { className: "composer-actions" },
+      h("button", { type: "button", className: "edit", onclick: () => privatePost(input) }, "🔒 비공개로 올리기"),
+      h("button", { type: "submit", className: "btn" }, "올리기")));
   form.onsubmit = (e) => {
     e.preventDefault();
     const text = input.value.trim();
@@ -18,6 +23,32 @@ const composer = (() => {
   };
   return form;
 })();
+
+function privatePost(draft) {
+  if (!requireMe()) return;
+  openForm({
+    title: "비공개 글",
+    saveLabel: "올리기",
+    fields: [
+      { key: "text", label: "내용", type: "textarea", value: draft.value },
+      ...PRIVATE_FIELDS("", true),
+    ],
+    async onSave(v) {
+      if (!v.text) return "내용을 입력해 주세요.";
+      const wrong = checkPrivate(v);
+      if (wrong) return wrong;
+      const base = { id: newId(), authorId: state.me, createdAt: Date.now(), reactions: {} };
+      if (!v.private) await state.store.put("posts", { ...base, text: v.text });
+      else {
+        const { key, sealed } = await seal(v.password, { text: v.text });
+        const item = { ...base, locked: true, sealed };
+        remember(item, { text: v.text }, key, v.password);
+        await state.store.put("posts", item);
+      }
+      draft.value = "";
+    },
+  });
+}
 
 function commentForm(postId) {
   if (!commentForms.has(postId)) {
@@ -47,6 +78,17 @@ function board() {
     head("게시판"),
     composer,
     ...posts.map((post) => {
+      if (post.locked) {
+        const secret = peek(post);
+        if (!secret) return lockedCard(post, "글", () => state.store.remove("posts", post.id));
+        // 댓글·반응은 잠기지 않으므로 비공개 글에는 두지 않는다.
+        return h("article", { className: "card" },
+          h("div", { className: "row" },
+            h("p", { className: "title grow" }, `🔓 ${nameOf(post.authorId)}`, h("span", { className: "stamp" }, when(post.createdAt))),
+            post.authorId === state.me && h("button", { type: "button", className: "edit", onclick: () => removePost(post) }, "삭제")),
+          h("p", { className: "body" }, secret.value.text),
+          h("button", { type: "button", className: "ready-btn", onclick: () => { forget(post); renderSocial(); } }, "다시 잠그기"));
+      }
       const comments = state.data.comments.filter((c) => c.postId === post.id).sort((a, b) => a.createdAt - b.createdAt);
       return h("article", { className: "card" },
         h("div", { className: "row" },

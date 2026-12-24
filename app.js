@@ -7,14 +7,16 @@ import { renderSocial } from "./social.js";
 import { renderPhotos } from "./photos.js";
 import { renderMoney } from "./money.js";
 import { renderRec } from "./rec.js";
+import { renderPlay } from "./games.js";
 
-const VIEWS = { home: renderHome, plan: renderPlans, talk: renderSocial, photo: renderPhotos, money: renderMoney, rec: renderRec };
+const VIEWS = { home: renderHome, plan: renderPlans, talk: renderSocial, photo: renderPhotos, money: renderMoney, play: renderPlay, rec: renderRec };
 let tab = "home";
 
 /** 보이는 화면만 다시 그린다. */
 function render() {
   $("me").textContent = member(state.me) ? `👤 ${member(state.me).name}` : "👤 내 이름 고르기";
   VIEWS[tab]();
+  $("stage").refresh?.();
 }
 state.rerender = render;
 
@@ -28,13 +30,7 @@ function showTab(next) {
   // 사진은 용량이 커서 사진 탭을 처음 열 때 받아 온다.
   if (tab === "photo") state.store?.watch("photos");
   if (state.store) render();
-  const view = $(`view-${tab}`);
-  view.classList.remove("enter");
-  void view.offsetWidth;
-  view.classList.add("enter");
-  clearTimeout(showTab.timer);
-  // 내용이 갱신될 때마다 등장 효과가 반복되지 않게 뗀다.
-  showTab.timer = setTimeout(() => view.classList.remove("enter"), 800);
+  document.body.dataset.tab = tab;
   scrollTo(0, 0);
 }
 
