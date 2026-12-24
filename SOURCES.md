@@ -20,7 +20,17 @@
 - 바비큐: 위 페이지의 안내가 "숯·그릴 지참"과 "개인 그릴 반입 금지"로 서로 어긋나 사이트에는 "전화로 확인"으로만 적음.
 - 돌아오는 날: 1박(12/27 체크아웃)으로 가정함.
 
+## 2026-12-24 추가 확인
+
+| 내용 | 출처 |
+|---|---|
+| 할리갈리 규칙(56장, 합이 5면 종, 틀리면 한 장씩, 2명 남으면 종료) | https://boardlife.co.kr/game/2145/shop , https://wikidocs.net/93059 |
+| 네이버 개발자센터 검색 API 신규 신청 종료(2026-07-31), NAVER API HUB 이관 | https://waffleboard.io/blog/naver-search-api-hub-migration-guide |
+| 지역 검색 API 주소·헤더·응답 항목, 하루 25,000회 | https://api.ncloud-docs.com/docs/naver-api-hub-search-local |
+| 네이버 지도(Maps) API 신청 방식 | https://guide.ncloud-docs.com/docs/maps-app |
+
 ## 직접 만든 것
 
 - 첫 화면의 노을 바다 그림, 탭 아이콘, 게임 화면은 직접 그림. 외부 이미지를 쓰지 않음.
-- 과일 종치기는 할리갈리의 놀이 방식(과일 4종, 1~5개, 합이 5면 종)을 따르되 그림은 새로 만듦.
+- 앱 아이콘(icon-192.png, icon-512.png), 폭탄·사다리 그림, 히든 미션 문구는 직접 만듦.
+- 주루마블 설명의 진행 규칙은 정해진 공식 규칙이 없어 예시로 적음.

@@ -2,7 +2,7 @@
 import { newId } from "./store.js";
 import { seal } from "./secret.js";
 import { peek, remember, forget, lockedCard, PRIVATE_FIELDS, checkPrivate } from "./vault.js";
-import { $, h, state, byOrder, member, nameOf, requireMe, openForm, head, editButton, segmented, toast, when } from "./ui.js";
+import { $, h, state, byOrder, member, nameOf, requireMe, openForm, head, editButton, segmented, toast, when, whoAmI } from "./ui.js";
 
 let sub = "board";
 const EMOJIS = ["👍", "❤️", "😂"];
@@ -10,7 +10,8 @@ const commentForms = new Map(); // 다시 그려도 쓰던 댓글이 남도록 �
 
 const composer = (() => {
   const input = h("textarea", { rows: 2, maxLength: 500, placeholder: "하고 싶은 말, 아이디어, 건의 무엇이든", ariaLabel: "새 글" });
-  const form = h("form", { className: "card composer" }, input,
+  const who = h("div", {});
+  const form = h("form", { className: "card composer" }, who, input,
     h("div", { className: "composer-actions" },
       h("button", { type: "button", className: "edit", onclick: () => privatePost(input) }, "🔒 비공개로 올리기"),
       h("button", { type: "submit", className: "btn" }, "올리기")));
@@ -21,6 +22,7 @@ const composer = (() => {
     state.store.put("posts", { id: newId(), authorId: state.me, text, createdAt: Date.now(), reactions: {} });
     input.value = "";
   };
+  form.refreshName = () => who.replaceChildren(whoAmI());
   return form;
 })();
 
@@ -66,9 +68,22 @@ function commentForm(postId) {
   return commentForms.get(postId);
 }
 
+export async function removeComments(postId) {
+  for (const c of state.data.comments.filter((x) => x.postId === postId)) await state.store.remove("comments", c.id);
+}
+
+export function commentList(postId) {
+  const comments = state.data.comments.filter((c) => c.postId === postId).sort((a, b) => a.createdAt - b.createdAt);
+  return [
+    ...comments.map((c) => h("p", { className: "comment" }, h("b", {}, nameOf(c.authorId)), ` ${c.text}`,
+      c.authorId === state.me && h("button", { type: "button", className: "edit", ariaLabel: "댓글 삭제", onclick: () => state.store.remove("comments", c.id) }, "✕"))),
+    commentForm(postId),
+  ];
+}
+
 async function removePost(post) {
   if (!confirm("이 글을 지울까요?")) return;
-  for (const c of state.data.comments.filter((x) => x.postId === post.id)) await state.store.remove("comments", c.id);
+  await removeComments(post.id);
   await state.store.remove("posts", post.id);
 }
 
@@ -76,7 +91,7 @@ function board() {
   const posts = [...state.data.posts].sort((a, b) => b.createdAt - a.createdAt);
   return [
     head("게시판"),
-    composer,
+    (composer.refreshName(), composer),
     ...posts.map((post) => {
       if (post.locked) {
         const secret = peek(post);
@@ -89,7 +104,6 @@ function board() {
           h("p", { className: "body" }, secret.value.text),
           h("button", { type: "button", className: "ready-btn", onclick: () => { forget(post); renderSocial(); } }, "다시 잠그기"));
       }
-      const comments = state.data.comments.filter((c) => c.postId === post.id).sort((a, b) => a.createdAt - b.createdAt);
       return h("article", { className: "card" },
         h("div", { className: "row" },
           h("p", { className: "title grow" }, nameOf(post.authorId), h("span", { className: "stamp" }, when(post.createdAt))),
@@ -105,9 +119,7 @@ function board() {
             onclick: () => requireMe() && state.store.setKey("posts", post.id, "reactions", prefix + state.me, mine ? null : true),
           }, `${emoji} ${count || ""}`);
         })),
-        comments.map((c) => h("p", { className: "comment" }, h("b", {}, nameOf(c.authorId)), ` ${c.text}`,
-          c.authorId === state.me && h("button", { type: "button", className: "edit", ariaLabel: "댓글 삭제", onclick: () => state.store.remove("comments", c.id) }, "✕"))),
-        commentForm(post.id));
+        commentList(post.id));
     }),
     ...(posts.length ? [] : [h("p", { className: "empty" }, "첫 글을 남겨 보세요.")]),
   ];
