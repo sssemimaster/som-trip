@@ -2,6 +2,7 @@
 import { newId } from "./store.js";
 import { parseShare, mapUrl, isNaverLink } from "./naver.js";
 import { TRIP_DATE } from "./seed.js";
+import { holdToDrag, dragging } from "./drag.js";
 import { $, h, state, byOrder, openForm, head, editButton, segmented, copy, toast } from "./ui.js";
 
 let sub = "plan";
@@ -135,6 +136,44 @@ export function planForm(plan, shared = "") {
   if (shared) fill(picker.name());
 }
 
+/** 끌어다 놓은 자리의 앞뒤 일정 사이 값으로 순서를 정한다. 날짜가 다른 곳에 놓으면 날짜도 바뀐다. */
+async function movePlan(card) {
+  const list = card.parentElement;
+  const day = list.dataset.day;
+  const byId = (el) => state.data.plans.find((p) => p.id === el?.dataset.id);
+  const plan = byId(card);
+  if (!plan) return;
+  const prev = byId(card.previousElementSibling?.dataset.id ? card.previousElementSibling : null);
+  const next = byId(card.nextElementSibling);
+  let order = prev && next ? (prev.order + next.order) / 2 : prev ? prev.order + 1 : next ? next.order - 1 : plan.order;
+  // 사이에 끼울 틈이 없으면 그날 일정에 번호를 다시 매긴다.
+  if (prev && next && !(prev.order < order && order < next.order)) {
+    const ids = [...list.querySelectorAll(":scope > [data-id]")].map(byId);
+    for (const [i, p] of ids.entries()) if (p && p.id !== plan.id) await state.store.put("plans", { ...p, order: i });
+    order = ids.findIndex((p) => p.id === plan.id);
+  }
+  await state.store.put("plans", { ...plan, day, order });
+  toast("순서를 바꿨어요");
+}
+
+function planCard(p) {
+  const card = h("article", { className: p.done ? "card plan done" : "card plan" },
+    h("span", { className: "time" }, p.time || "이어서"),
+    h("div", { className: "grow" },
+      h("p", { className: "title" }, p.title),
+      p.memo && h("p", { className: "memo" }, p.memo),
+      placeOf(p) && h("a", { className: "map-link", href: mapUrl(placeOf(p)), target: "_blank", rel: "noopener noreferrer" }, "네이버지도"),
+      h("button", { type: "button", className: "ready-btn", onclick: () => state.store.put("plans", { ...p, done: !p.done }) }, p.done ? "✓ 완료" : "완료 체크")),
+    editButton(() => planForm(p)));
+  card.dataset.id = p.id;
+  holdToDrag(card, () => [...document.querySelectorAll("#view-plan .timeline")], (el, moved) => {
+    if (moved) movePlan(el).catch(() => toast("순서를 바꾸지 못했어요"));
+    // 끄는 동안 미뤄 둔 새 내용을 그린다.
+    renderPlans();
+  });
+  return card;
+}
+
 function planList() {
   const { plans } = state.data;
   const days = [...new Set(plans.map((p) => p.day))].sort();
@@ -142,17 +181,14 @@ function planList() {
     .toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short", timeZone: "Asia/Seoul" });
   return [
     head("여행 일정", "+ 일정", () => planForm()),
-    ...days.map((day) => h("div", { className: "timeline" }, h("h3", {}, label(day)),
-      plans.filter((p) => p.day === day).sort(byOrder).map((p) =>
-        h("article", { className: p.done ? "card done" : "card" },
-          h("span", { className: "time" }, p.time || "이어서"),
-          h("div", { className: "grow" },
-            h("p", { className: "title" }, p.title),
-            p.memo && h("p", { className: "memo" }, p.memo),
-            placeOf(p) && h("a", { className: "map-link", href: mapUrl(placeOf(p)), target: "_blank", rel: "noopener noreferrer" }, "네이버지도"),
-            h("button", { type: "button", className: "ready-btn", onclick: () => state.store.put("plans", { ...p, done: !p.done }) }, p.done ? "✓ 완료" : "완료 체크")),
-          editButton(() => planForm(p)))))),
-  ];
+    plans.length > 1 && h("p", { className: "tip" }, "일정을 꾹 누른 뒤 끌면 순서를 바꿀 수 있어요."),
+    ...days.map((day) => {
+      const list = h("div", { className: "timeline" }, h("h3", {}, label(day)),
+        plans.filter((p) => p.day === day).sort(byOrder).map(planCard));
+      list.dataset.day = day;
+      return list;
+    }),
+  ].filter(Boolean);
 }
 
 function placeForm(place) {
@@ -211,6 +247,7 @@ export function addShared(text) {
 }
 
 export function renderPlans() {
+  if (dragging()) return; // 끄는 중에 다시 그리면 카드가 사라진다.
   $("view-plan").replaceChildren(
     segmented([["plan", "일정"], ["place", "장소"]], sub, (key) => { sub = key; renderPlans(); }),
     ...(sub === "plan" ? planList() : placeList()));

@@ -9,8 +9,9 @@ export const peek = (item) => opened.get(keyOf(item)) ?? null;
 export const remember = (item, value, key, password) => opened.set(keyOf(item), { value, key, password });
 export const forget = (item) => opened.delete(keyOf(item));
 
-export function unlock(item, after) {
+export function unlock(item, after, onDelete) {
   openForm({
+    onDelete,
     title: "비공개 내용 열기",
     saveLabel: "열기",
     fields: [{ key: "password", label: "암호", type: "password", required: true }],

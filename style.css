@@ -120,6 +120,9 @@ body:not([data-tab="home"]) .sea .sub, body:not([data-tab="home"]) .hero-row { d
 .ready-btn { margin-top: 8px; border: 1.5px solid var(--line); background: #fff; border-radius: 99px; padding: 4px 12px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .ready .ready-btn, .done .ready-btn { border-color: #69c295; color: #17784a; }
 .timeline .card { display: flex; gap: 12px; }
+.card.plan { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.card.plan.moving { opacity: .3; border: 2px dashed var(--sea); }
+.card.drag-ghost { position: fixed; z-index: 20; display: flex; gap: 12px; margin: 0; pointer-events: none; transform: scale(1.03) rotate(-1deg); box-shadow: 0 12px 30px rgba(14, 31, 61, .3); border-color: var(--sea); }
 .time { flex: none; width: 50px; font-family: var(--display); color: var(--coral); font-size: 16px; }
 .card.done { opacity: .55; }
 .done .title { text-decoration: line-through; }
