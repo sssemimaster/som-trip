@@ -4,13 +4,14 @@
 
 | 정보 | 내용 | 출처 |
 |---|---|---|
-| 일정(만남 시각·장소, 경로) | 12/26 14:00 강남구청 → 노량진 수산시장 → 펜션 | 팀원(저장소 주인) 입력 |
+| 일정(만남 시각·장소, 경로) | 12/26 14:00 강남구청 → 이마트 → 노량진 수산시장 → 대부도 펜션 (팀 공지) | 팀원(저장소 주인) 입력 |
 | 강남구청 주소 | 서울 강남구 학동로 426 | Google Places |
 | 노량진수산시장 주소 | 서울 동작구 노들로 674 | Google Places |
 | 펜션 전화번호 | 032-885-1141 | Google Places ("Noeul and Bada Pension") |
 | 펜션 주소 | 인천 옹진군 영흥면 영흥북로343번길 44-16 | [맘맘 숙소 정보](https://mom-mom.net/travel/properties/68a35091bdcfbfdbd480cea1) |
 | 체크인·체크아웃 | 15:00 / 11:00 | 위와 같음 |
 | Firebase SDK 버전 | 13.5.1 | npm `firebase` 패키지 |
+| 파일 저장소 요금 | Cloud Storage 는 Blaze 요금제 필요 | [Firebase 안내](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024) |
 
 ## 확인이 필요한 것
 

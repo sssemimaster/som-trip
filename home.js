@@ -1,0 +1,84 @@
+// 첫 화면: 다음 일정, 이동 경로, 역할 분담.
+import { $, h, state, byOrder, members, memberForm, head, editButton } from "./ui.js";
+
+const sorted = () => [...state.data.plans].sort((a, b) => a.day.localeCompare(b.day) || byOrder(a, b));
+const startOf = (p) => (p.time ? Date.parse(`${p.day}T${p.time}:00+09:00`) : null);
+
+/** 시작 시각이 지난 일정 가운데 가장 뒤의 것부터, 완료하지 않은 첫 일정. */
+export function currentPlan(list, now = Date.now()) {
+  let started = 0;
+  list.forEach((p, i) => { if (startOf(p) !== null && startOf(p) <= now) started = i; });
+  return list.slice(started).find((p) => !p.done) ?? null;
+}
+
+function remaining(ms) {
+  const s = Math.floor(ms / 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  const days = Math.floor(s / 86400);
+  return `${days ? `${days}일 ` : ""}${pad(Math.floor(s / 3600) % 24)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+}
+
+/** 매초 남은 시간 글자만 바꾼다. 시작 시각이 지나는 순간에는 화면을 다시 그린다. */
+export function tick() {
+  const el = $("countdown");
+  if (!el) return;
+  const left = Number(el.dataset.at) - Date.now();
+  if (left <= 0) renderHome(); else el.textContent = remaining(left);
+}
+
+const dayLabel = (day) => new Date(`${day}T00:00:00+09:00`)
+  .toLocaleDateString("ko-KR", { month: "numeric", day: "numeric", weekday: "short", timeZone: "Asia/Seoul" });
+
+function hero(list) {
+  const now = currentPlan(list);
+  if (!now) return h("div", { className: "next" }, h("p", { className: "next-title" }, list.length ? "모든 일정을 마쳤어요 🎉" : "일정을 추가해 주세요"));
+  const at = startOf(now);
+  const upcoming = at !== null && at > Date.now();
+  const after = list.slice(list.indexOf(now) + 1).filter((p) => !p.done).slice(0, 2);
+  const countdown = upcoming && h("p", { className: "countdown", id: "countdown" }, remaining(at - Date.now()));
+  if (countdown) countdown.dataset.at = at;
+  return h("div", { className: "next" },
+    h("span", { className: "pulse" }, upcoming ? "다음 일정" : "지금 할 일"),
+    h("p", { className: "next-time" }, `${dayLabel(now.day)} ${now.time || ""}`),
+    h("p", { className: "next-title" }, now.title),
+    now.memo && h("p", { className: "next-memo" }, now.memo),
+    countdown,
+    !upcoming && h("button", { type: "button", className: "btn sun-btn", onclick: () => state.store.put("plans", { ...now, done: true }) }, "완료 · 다음으로"),
+    after.length ? h("ul", { className: "after" }, after.map((p) => h("li", {}, h("b", {}, p.time || "이어서"), ` ${p.title}`))) : null);
+}
+
+const STOPS = [["🏛️", "강남구청"], ["🛒", "이마트"], ["🐟", "노량진"], ["🏡", "대부도"]];
+const STOP_IDS = ["seed-meet", "seed-mart", "seed-market", "seed-arrive"];
+
+/** 이동 경로 위에 자동차를 둔다. 완료한 일정만큼 앞으로 간다. */
+function route(list) {
+  let at = 0;
+  STOP_IDS.forEach((id, i) => { if (list.find((p) => p.id === id)?.done) at = Math.min(i + 1, STOPS.length - 1); });
+  const car = h("span", { className: "car" }, "🚗");
+  car.style.setProperty("--at", at / (STOPS.length - 1));
+  return h("div", { className: "card route" },
+    h("div", { className: "road" }, car),
+    h("ol", {}, STOPS.map(([icon, name], i) => h("li", { className: i <= at ? "passed" : "" }, h("span", {}, icon), name))));
+}
+
+export function renderHome() {
+  const list = sorted();
+  const team = members();
+  $("view-home").replaceChildren(
+    hero(list),
+    route(list),
+    head("역할 분담", "+ 팀원", () => memberForm()),
+    ...team.map((m, i) => {
+      const card = h("article", { className: m.ready ? "card role ready" : "card role" },
+        h("div", { className: "avatar" }, m.name.slice(-2)),
+        h("div", { className: "grow" },
+          h("p", { className: "title" }, m.name, m.role && h("span", { className: "tag" }, m.role)),
+          m.task && h("p", { className: "memo" }, m.task),
+          h("button", { type: "button", className: "ready-btn", onclick: () => state.store.put("members", { ...m, ready: !m.ready }) },
+            m.ready ? "✓ 준비 완료" : "준비 완료 체크")),
+        editButton(() => memberForm(m)));
+      card.style.setProperty("--i", i);
+      return card;
+    }),
+    ...(team.length ? [] : [h("p", { className: "empty" }, "팀원을 추가하면 직책과 준비물이 여기에 보여요.")]));
+}

@@ -2,7 +2,9 @@
 import { firebaseConfig } from "./firebase-config.js";
 import { SEED } from "./seed.js";
 
-export const COLLECTIONS = ["members", "plans", "places", "polls", "expenses"];
+export const COLLECTIONS = ["members", "plans", "places", "polls", "expenses", "posts", "comments", "photos", "games", "penalties"];
+/** 처음부터 받아 오는 목록. 사진은 필요할 때 받는다. */
+export const EAGER = COLLECTIONS.filter((c) => c !== "photos");
 export const shared = Boolean(firebaseConfig);
 
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
@@ -23,7 +25,7 @@ export async function createStore(tripId, onData, onError) {
 }
 
 function localStore(onData) {
-  const KEY = "som-trip-data";
+  const KEY = "som-trip-data-v2";
   let data = null;
   try { data = JSON.parse(localStorage.getItem(KEY)); } catch { /* 저장소를 못 쓰는 환경 */ }
   if (!data) {
@@ -33,9 +35,8 @@ function localStore(onData) {
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* 새로고침하면 사라짐 */ }
     onData(col, data[col]);
   };
-  COLLECTIONS.forEach((c) => onData(c, data[c]));
-
   return {
+    watch(col) { onData(col, data[col] ??= []); },
     async put(col, item) {
       const i = data[col].findIndex((x) => x.id === item.id);
       if (i < 0) data[col].push(item); else data[col][i] = item;
@@ -45,11 +46,12 @@ function localStore(onData) {
       data[col] = data[col].filter((x) => x.id !== id);
       save(col);
     },
-    async vote(pollId, memberId, option) {
-      const poll = data.polls.find((p) => p.id === pollId);
-      if (!poll) return;
-      if (option === null) delete poll.votes[memberId]; else poll.votes[memberId] = option;
-      save("polls");
+    async setKey(col, id, map, key, value) {
+      const item = data[col].find((x) => x.id === id);
+      if (!item) return;
+      item[map] ??= {};
+      if (value === null) delete item[map][key]; else item[map][key] = value;
+      save(col);
     },
   };
 }
@@ -74,24 +76,30 @@ async function firebaseStore(tripId, onData, onError) {
     await batch.commit();
   }
 
-  for (const col of COLLECTIONS) {
-    fs.onSnapshot(
-      fs.collection(db, "trips", tripId, col),
-      (snap) => onData(col, snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      onError,
-    );
-  }
+  const watched = new Set();
 
   // 쓰기는 기기에 먼저 반영되고 서버 전송은 뒤에서 이어지므로 기다리지 않는다.
   const send = (promise) => { promise.catch(onError); };
 
   return {
-    async put(col, item) { send(fs.setDoc(ref(col, item.id), body(item))); },
+    watch(col) {
+      if (watched.has(col)) return;
+      watched.add(col);
+      fs.onSnapshot(
+        fs.collection(db, "trips", tripId, col),
+        (snap) => onData(col, snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+        onError,
+      );
+    },
+    async put(col, item) {
+      // 사진은 서버 저장이 끝나야 "올렸어요"라고 알린다.
+      if (col === "photos") return fs.setDoc(ref(col, item.id), body(item));
+      send(fs.setDoc(ref(col, item.id), body(item)));
+    },
     async remove(col, id) { send(fs.deleteDoc(ref(col, id))); },
-    async vote(pollId, memberId, option) {
-      // 내 표만 바꿔서, 동시에 투표해도 남의 표를 덮어쓰지 않는다.
-      const value = option === null ? fs.deleteField() : option;
-      send(fs.updateDoc(ref("polls", pollId), { [`votes.${memberId}`]: value }));
+    async setKey(col, id, map, key, value) {
+      // 내 값만 바꿔서, 동시에 눌러도 남의 값을 덮어쓰지 않는다.
+      send(fs.updateDoc(ref(col, id), { [`${map}.${key}`]: value === null ? fs.deleteField() : value }));
     },
   };
 }

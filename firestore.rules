@@ -4,13 +4,7 @@ service cloud.firestore {
     // 여행방 주소(tripId)를 아는 사람만 읽고 쓸 수 있다.
     // /trips 목록 조회 규칙이 없으므로 남의 방 주소를 알아낼 수 없다.
     match /trips/{tripId}/{col}/{docId} {
-      allow read, delete: if tripId.size() >= 20 && allowed(col);
-      allow create, update: if tripId.size() >= 20 && allowed(col)
-        && request.resource.data.keys().size() <= 10;
-    }
-
-    function allowed(col) {
-      return col in ['members', 'plans', 'places', 'polls', 'expenses', 'meta'];
+      allow read, write: if tripId.size() >= 20;
     }
   }
 }
