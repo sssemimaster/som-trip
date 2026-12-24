@@ -2,6 +2,7 @@
 import { $, h, state, byOrder, members, memberForm, head, editButton } from "./ui.js";
 import { placeOf, sharePlace } from "./plans.js";
 import { mapUrl } from "./naver.js";
+import { TRIP_DATE } from "./seed.js";
 
 const sorted = () => [...state.data.plans].sort((a, b) => a.day.localeCompare(b.day) || byOrder(a, b));
 const startOf = (p) => (p.time ? Date.parse(`${p.day}T${p.time}:00+09:00`) : null);
@@ -55,24 +56,48 @@ function ticket(list) {
       after.length ? h("ul", { className: "after" }, after.map((p) => h("li", {}, h("span", {}, p.time || "이어서"), p.title))) : null));
 }
 
-const STOPS = [["🏛️", "강남구청"], ["🛒", "이마트"], ["🐟", "노량진"], ["🏡", "대부도"]];
-const STOP_IDS = ["seed-meet", "seed-mart", "seed-market", "seed-arrive"];
+// 장소 이름이나 할 일에 든 말로 그림을 고른다. 위에서부터 먼저 맞는 것을 쓴다.
+const ICONS = [[/마트|장보기|슈퍼|편의점|시장 보기/, "🛒"], [/수산|횟집|회 사|방어/, "🐟"], [/펜션|숙소|호텔|리조트|체크인/, "🏡"], [/카페/, "☕"], [/식당|맛집|고기|점심|저녁/, "🍽️"], [/구청|역|만나|집합/, "🏛️"]];
+const BY_CATEGORY = { 모임: "🏛️", 장보기: "🛒", 숙소: "🏡", 맛집: "🍽️", 놀거리: "🎡" };
+
+/** 가는 날 일정 가운데 장소가 있는 것을 순서대로. 같은 곳이 이어지면 하나로 본다. */
+function stopsOf(list) {
+  const stops = [];
+  for (const plan of list.filter((p) => p.day === TRIP_DATE)) {
+    const place = placeOf(plan);
+    if (!place) continue;
+    const last = stops.at(-1);
+    if (last?.place.id === place.id) { last.done = plan.done; continue; }
+    const words = `${place.name} ${plan.title}`;
+    stops.push({
+      place,
+      done: plan.done,
+      name: place.name.replace(/\s*\(.*?\)/g, "").trim() || plan.title,
+      icon: ICONS.find(([pattern]) => pattern.test(words))?.[1] ?? BY_CATEGORY[place.category] ?? "📍",
+    });
+  }
+  return stops;
+}
 
 /** 이동 경로 위에 자동차를 둔다. 완료한 일정만큼 앞으로 간다. */
 function route(list) {
+  const stops = stopsOf(list);
+  if (stops.length < 2) return null;
   let at = 0;
-  STOP_IDS.forEach((id, i) => { if (list.find((p) => p.id === id)?.done) at = Math.min(i + 1, STOPS.length - 1); });
+  stops.forEach((stop, i) => { if (stop.done) at = Math.min(i + 1, stops.length - 1); });
   const car = h("span", { className: "car" }, "🚗");
-  car.style.setProperty("--at", at / (STOPS.length - 1));
-  return h("div", { className: "card route" },
+  car.style.setProperty("--at", at / (stops.length - 1));
+  const track = h("div", { className: "track" },
     h("div", { className: "road" }, car),
-    h("ol", {}, STOPS.map(([icon, name], i) => h("li", { className: i <= at ? "passed" : "" }, h("span", {}, icon), name))));
+    h("ol", {}, stops.map((stop, i) => h("li", { className: i <= at ? "passed" : "" }, h("span", {}, stop.icon), stop.name))));
+  track.style.setProperty("--n", stops.length);
+  return h("div", { className: "card route" }, track);
 }
 
 export function renderHome() {
   const list = sorted();
   const team = members();
-  $("view-home").replaceChildren(
+  $("view-home").replaceChildren(...[
     ticket(list),
     route(list),
     head("역할 분담", "+ 팀원", () => memberForm()),
@@ -88,5 +113,6 @@ export function renderHome() {
       card.style.setProperty("--i", i);
       return card;
     }),
-    ...(team.length ? [] : [h("p", { className: "empty" }, "팀원을 추가하면 직책과 준비물이 여기에 보여요.")]));
+    ...(team.length ? [] : [h("p", { className: "empty" }, "팀원을 추가하면 직책과 준비물이 여기에 보여요.")]),
+  ].filter(Boolean));
 }
