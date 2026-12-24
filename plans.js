@@ -1,10 +1,26 @@
 // 일정과 장소.
 import { newId } from "./store.js";
+import { parseShare, mapUrl, isNaverLink } from "./naver.js";
 import { TRIP_DATE } from "./seed.js";
 import { $, h, state, byOrder, openForm, head, editButton, segmented, copy } from "./ui.js";
 
 let sub = "plan";
 const CATEGORIES = ["모임", "장보기", "숙소", "맛집", "놀거리", "기타"];
+
+const DEFAULT_PLACE = { "seed-meet": "seed-office", "seed-mart": "seed-emart", "seed-market": "seed-fish", "seed-arrive": "seed-pension" };
+export function placeOf(plan) {
+  const id = plan.placeId ?? DEFAULT_PLACE[plan.id];
+  return state.data.places.find((p) => p.id === id) ?? null;
+}
+
+export async function sharePlace(p) {
+  const url = mapUrl(p);
+  const text = [p.name, p.address].filter(Boolean).join("\n");
+  if (navigator.share) {
+    try { await navigator.share({ title: p.name, text, url }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  copy(`${text}\n${url}`, "장소를 복사했어요");
+}
 
 function planForm(plan) {
   openForm({
@@ -13,6 +29,7 @@ function planForm(plan) {
       { key: "day", label: "날짜", type: "date", value: plan?.day ?? TRIP_DATE, required: true },
       { key: "time", label: "시간 (비워도 됨)", type: "time", value: plan?.time },
       { key: "title", label: "할 일", value: plan?.title, required: true },
+      { key: "placeId", label: "장소 연결", type: "select", value: (plan && placeOf(plan)?.id) || "", options: [["", "없음"], ...[...state.data.places].sort(byOrder).map((p) => [p.id, p.name])] },
       { key: "memo", label: "메모", type: "textarea", value: plan?.memo },
     ],
     async onSave(v) {
@@ -42,6 +59,7 @@ function planList() {
           h("div", { className: "grow" },
             h("p", { className: "title" }, p.title),
             p.memo && h("p", { className: "memo" }, p.memo),
+            placeOf(p) && h("a", { className: "map-link", href: mapUrl(placeOf(p)), target: "_blank", rel: "noopener noreferrer" }, "네이버지도"),
             h("button", { type: "button", className: "ready-btn", onclick: () => state.store.put("plans", { ...p, done: !p.done }) }, p.done ? "✓ 완료" : "완료 체크")),
           editButton(() => planForm(p)))))),
   ];
@@ -51,6 +69,11 @@ function placeForm(place) {
   openForm({
     title: place ? "장소 수정" : "장소 추가",
     fields: [
+      {
+        key: "share", label: "네이버지도에서 '공유 > 복사'한 내용 붙여넣기", type: "textarea", rows: 3,
+        placeholder: "붙여넣으면 이름·주소·링크가 채워져요",
+        onInput: (value, set) => { const found = parseShare(value); for (const key of ["name", "address", "link"]) set(key, found[key]); },
+      },
       { key: "category", label: "종류", type: "select", value: place?.category ?? "맛집", options: CATEGORIES.map((c) => [c, c]) },
       { key: "name", label: "이름", value: place?.name, required: true },
       { key: "address", label: "주소", value: place?.address, maxLength: 120 },
@@ -61,33 +84,31 @@ function placeForm(place) {
     async onSave(v) {
       if (!v.name) return "이름을 입력해 주세요.";
       if (v.link && !/^https?:\/\//i.test(v.link)) return "링크는 http:// 또는 https:// 로 시작해야 해요.";
-      await state.store.put("places", { id: place?.id ?? newId(), order: place?.order ?? Date.now(), ...v });
+      const { share, ...fields } = v;
+      await state.store.put("places", { id: place?.id ?? newId(), order: place?.order ?? Date.now(), ...fields });
     },
     onDelete: place && (() => state.store.remove("places", place.id)),
   });
 }
 
 function placeList() {
-  const out = (href, text) => h("a", { href, target: "_blank", rel: "noopener noreferrer" }, text);
+  const out = (href, text, cls = "") => h("a", { href, className: cls, target: "_blank", rel: "noopener noreferrer" }, text);
   return [
-    head("장소 모음", "+ 장소", () => placeForm()),
-    ...[...state.data.places].sort(byOrder).map((p) => {
-      const query = encodeURIComponent(p.address || p.name);
-      return h("article", { className: "card" },
-        h("div", { className: "row" },
-          h("div", { className: "grow" },
-            h("span", { className: "tag" }, p.category),
-            h("p", { className: "title" }, p.name),
-            p.address && h("p", { className: "memo" }, p.address),
-            p.memo && h("p", { className: "memo" }, p.memo)),
-          editButton(() => placeForm(p))),
-        h("div", { className: "links" },
-          out(`https://map.naver.com/p/search/${query}`, "네이버지도"),
-          out(`https://map.kakao.com/link/search/${query}`, "카카오맵"),
-          p.address && h("button", { type: "button", onclick: () => copy(p.address, "주소를 복사했어요") }, "주소 복사"),
-          p.phone && h("a", { href: `tel:${p.phone.replace(/[^0-9+]/g, "")}` }, "전화"),
-          /^https?:\/\//i.test(p.link || "") && out(p.link, "링크")));
-    }),
+    head("장소", "+ 장소", () => placeForm()),
+    h("p", { className: "tip" }, "네이버지도에서 장소를 찾아 공유 → 복사한 뒤 '+ 장소'에 붙여넣으면 정확한 위치가 저장돼요."),
+    ...[...state.data.places].sort(byOrder).map((p) => h("article", { className: "card" },
+      h("div", { className: "row" },
+        h("div", { className: "grow" },
+          h("p", { className: "title" }, p.name, h("span", { className: "tag" }, p.category)),
+          p.address && h("p", { className: "memo" }, p.address),
+          p.memo && h("p", { className: "memo" }, p.memo)),
+        editButton(() => placeForm(p))),
+      h("div", { className: "links" },
+        out(mapUrl(p), isNaverLink(p.link) ? "📍 네이버지도 (정확한 위치)" : "네이버지도", "naver"),
+        h("button", { type: "button", onclick: () => sharePlace(p) }, "공유"),
+        p.address && h("button", { type: "button", onclick: () => copy(p.address, "주소를 복사했어요") }, "주소 복사"),
+        p.phone && h("a", { href: `tel:${p.phone.replace(/[^0-9+]/g, "")}` }, "전화"),
+        /^https?:\/\//i.test(p.link || "") && !isNaverLink(p.link) && out(p.link, "링크")))),
   ];
 }
 

@@ -1,5 +1,7 @@
 // 첫 화면: 다음 일정, 이동 경로, 역할 분담.
 import { $, h, state, byOrder, members, memberForm, head, editButton } from "./ui.js";
+import { placeOf, sharePlace } from "./plans.js";
+import { mapUrl } from "./naver.js";
 
 const sorted = () => [...state.data.plans].sort((a, b) => a.day.localeCompare(b.day) || byOrder(a, b));
 const startOf = (p) => (p.time ? Date.parse(`${p.day}T${p.time}:00+09:00`) : null);
@@ -29,22 +31,28 @@ export function tick() {
 const dayLabel = (day) => new Date(`${day}T00:00:00+09:00`)
   .toLocaleDateString("ko-KR", { month: "numeric", day: "numeric", weekday: "short", timeZone: "Asia/Seoul" });
 
-function hero(list) {
+function ticket(list) {
   const now = currentPlan(list);
-  if (!now) return h("div", { className: "next" }, h("p", { className: "next-title" }, list.length ? "모든 일정을 마쳤어요 🎉" : "일정을 추가해 주세요"));
+  if (!now) return h("div", { className: "ticket" }, h("div", { className: "ticket-main" }, h("p", { className: "next-title" }, list.length ? "모든 일정을 마쳤어요" : "일정을 추가해 주세요")));
   const at = startOf(now);
   const upcoming = at !== null && at > Date.now();
   const after = list.slice(list.indexOf(now) + 1).filter((p) => !p.done).slice(0, 2);
   const countdown = upcoming && h("p", { className: "countdown", id: "countdown" }, remaining(at - Date.now()));
   if (countdown) countdown.dataset.at = at;
-  return h("div", { className: "next" },
-    h("span", { className: "pulse" }, upcoming ? "다음 일정" : "지금 할 일"),
-    h("p", { className: "next-time" }, `${dayLabel(now.day)} ${now.time || ""}`),
-    h("p", { className: "next-title" }, now.title),
-    now.memo && h("p", { className: "next-memo" }, now.memo),
-    countdown,
-    !upcoming && h("button", { type: "button", className: "btn sun-btn", onclick: () => state.store.put("plans", { ...now, done: true }) }, "완료 · 다음으로"),
-    after.length ? h("ul", { className: "after" }, after.map((p) => h("li", {}, h("b", {}, p.time || "이어서"), ` ${p.title}`))) : null);
+  const place = placeOf(now);
+  return h("div", { className: "ticket" },
+    h("div", { className: "ticket-main" },
+      h("p", { className: "next-time" }, h("b", {}, upcoming ? "다음 일정" : "지금 할 일"), ` ${dayLabel(now.day)} ${now.time || ""}`),
+      h("p", { className: "next-title" }, now.title),
+      now.memo && h("p", { className: "next-memo" }, now.memo),
+      countdown,
+      !upcoming && h("button", { type: "button", className: "btn", onclick: () => state.store.put("plans", { ...now, done: true }) }, "완료하고 다음으로")),
+    h("div", { className: "ticket-stub" },
+      place && h("div", { className: "stub-row" },
+        h("span", { className: "grow" }, place.name),
+        h("a", { className: "naver-btn", href: mapUrl(place), target: "_blank", rel: "noopener noreferrer" }, "네이버지도"),
+        h("button", { type: "button", className: "stub-share", onclick: () => sharePlace(place) }, "공유")),
+      after.length ? h("ul", { className: "after" }, after.map((p) => h("li", {}, h("span", {}, p.time || "이어서"), p.title))) : null));
 }
 
 const STOPS = [["🏛️", "강남구청"], ["🛒", "이마트"], ["🐟", "노량진"], ["🏡", "대부도"]];
@@ -65,7 +73,7 @@ export function renderHome() {
   const list = sorted();
   const team = members();
   $("view-home").replaceChildren(
-    hero(list),
+    ticket(list),
     route(list),
     head("역할 분담", "+ 팀원", () => memberForm()),
     ...team.map((m, i) => {
