@@ -87,7 +87,13 @@ function addFiles(post, password) {
 /** 카페 글처럼 내용과 첨부를 한 화면에 연다. */
 function openPost(id) {
   const body = h("article", { className: "post" });
-  const stage = openStage("레크레이션", body);
+  // 닫으면 다시 잠근다.
+  const stage = openStage("레크레이션", body, () => {
+    const post = state.data.games.find((g) => g.id === id);
+    if (!post?.locked) return;
+    forget(post);
+    filesOf(id).forEach((f) => f.locked && forget(f));
+  });
   const tried = new Set();
   const draw = () => {
     const post = state.data.games.find((g) => g.id === id);
@@ -111,7 +117,7 @@ function openPost(id) {
       h("div", { className: "post-actions" },
         h("button", { type: "button", className: "btn ghost", onclick: () => addFiles(post, secret?.password ?? "") }, "파일 첨부"),
         h("button", { type: "button", className: "btn ghost", onclick: () => postForm(post) }, "수정"),
-        post.locked && h("button", { type: "button", className: "btn ghost", onclick: () => { forget(post); stage.close(); renderRec(); } }, "다시 잠그기")),
+        post.locked && h("button", { type: "button", className: "btn ghost", onclick: () => stage.close() }, "다시 잠그기")),
       // 댓글은 암호화하지 않으므로 비공개 글에는 두지 않는다.
       !post.locked && h("section", { className: "post-comments" }, h("h3", {}, `댓글 ${commentCount(id)}`), commentList(id)),
     ].filter(Boolean));
@@ -125,16 +131,18 @@ function openPost(id) {
 }
 
 function card(post) {
-  const secret = post.locked ? peek(post) : null;
-  const value = post.locked ? secret?.value : withGuide(post);
+  // 비공개 글은 한 번 열었던 휴대폰에서도 제목을 보이지 않는다.
+  const value = post.locked ? null : withGuide(post);
   const files = filesOf(post.id).length;
   const comments = commentCount(post.id);
   const open = () => {
-    if (!post.locked || secret) { openPost(post.id); return; }
-    unlock(post, async (password) => { await unlockFiles(post.id, password); openPost(post.id); });
+    if (!post.locked) { openPost(post.id); return; }
+    // 암호를 잊었을 때를 위해 올린 사람은 여기서 지울 수 있다.
+    unlock(post, async (password) => { await unlockFiles(post.id, password); openPost(post.id); },
+      post.authorId === state.me ? () => removePost(post).catch(failed) : undefined);
   };
   const el = h("button", { type: "button", className: post.id === picked ? "post-row chosen" : "post-row", onclick: open },
-    h("b", {}, value ? `${post.locked ? "🔓 " : ""}${value.name}` : "🔒 비밀 게임"),
+    h("b", {}, value ? value.name : "🔒 비밀 게임"),
     value?.supplies && h("span", { className: "sticker" }, value.supplies),
     h("small", {},
       h("span", { className: "go" }, value ? "방법 보기" : "암호 넣고 열기"),
