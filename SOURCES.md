@@ -80,3 +80,22 @@
 ## 2026-12-25 간단한 벌칙 10개 추가 (글은 여행방에만 저장)
 
 - 새 외부 자료 없음(가져온 정보 0건). 팀이 남긴 벌칙에 맞춰 설명 없이 바로 하는 흉내·동작 10개를 Claude가 제안
+
+## 2026-12-25 벌칙 10개를 웹 자료로 교체 (글은 여행방에만 저장)
+
+- 직전에 Claude가 제안해 넣은 10개는 모두 삭제하고, 아래 10개를 웹에서 가져와 넣음.
+
+| 벌칙 | 참고한 곳 | 바꾼 점 |
+|---|---|---|
+| 티라노사우루스처럼 물 마시기 | https://toz-app.com/ko/blog/party-games/200-truth-or-dare-questions | 표현만 다듬음 |
+| 문워크로 3m 이동하기 | 위와 같음 | |
+| 헤드셋 낀 척하고 게임 중계하기 | 위와 같음 | |
+| 한 발로 뛰며 방 한 바퀴 돌기 | 위와 같음, https://kidadl.com/home/pass-the-parcel-forfeits | |
+| 세 바퀴 돌고 똑바로 걷기 | https://toz-app.com/ko/blog/party-games/200-truth-or-dare-questions | |
+| 뱀 소리로 생일 축하 노래 부르기 | https://kidadl.com/home/pass-the-parcel-forfeits | 번역 |
+| 음메 소리로만 동요 부르기 | 위와 같음 | 번역 |
+| 배 문지르고 머리 두드리며 노래하기 | 위와 같음 | 번역 |
+| 닭처럼 걷고 소리 내기 | https://h2g2.com/edited_entry/A3197234 (닭 흉내), https://cboard.net/q/%EC%88%98%EC%B9%98%EC%8A%A4%EB%9F%AC%EC%9A%B4-%EB%B2%8C%EC%B9%99-OF84 (검색 결과 본문) | 번역 |
+| 뉴스 앵커 말투로 오늘 있던 일 전하기 | https://ahaslides.com/ko/blog/fun-punishment/ | '오늘 있던 일'은 Claude가 붙임 |
+
+- 이번 수집량: 웹 검색 4회, 직접 연 페이지 5개(toz, kidadl, h2g2, ahaslides, mimmi). 가져온 벌칙 10건. mimmi 페이지에서만 나온 항목은 넣지 않음.
