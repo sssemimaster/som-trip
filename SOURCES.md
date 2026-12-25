@@ -59,3 +59,16 @@
 
 - 점수, 벌칙 연결, 인원 배분, 미션·대사 예시, 주의 문구, 진행 순서는 Claude 제안. 가짜 화가의 세부 규칙은 일반 지식.
 - 수집량: 웹 검색 6회, 직접 연 페이지 0개(검색 결과 본문만 확인). 인스타그램 게시물 본문과 영상은 직접 보지 못함.
+
+## 2026-12-25 벌칙 추가 (글은 여행방에만 저장)
+
+| 벌칙 | 참고한 곳 |
+|---|---|
+| 팔굽혀펴기 10개 | https://ahaslides.com/ko/blog/fun-punishment/ , https://jjang-party-game.com/?p=159 |
+| 스쿼트 20개 | 위 '간단한 신체 활동'을 바꾼 Claude 제안 |
+| 웃긴 자세로 30초 멈춰 있기, 알파벳 거꾸로 | https://ahaslides.com/ko/blog/fun-punishment/ |
+| 30초 즉흥 연기, 웃긴 이야기 | https://hyugajung.com/mt-%EA%B2%8C%EC%9E%84-%EC%B6%94%EC%B2%9C-%EC%97%A0%ED%8B%B0/ (시간·조건은 Claude가 조정) |
+| 사진첩에서 웃긴 사진 공개 | https://www.jiraksil.com/service/groupgame ('최근 사진'을 본인이 고른 사진으로 바꿈) |
+| 사투리로 말하기, 동물 흉내 | https://toz-app.com/ko/blog/party-games/148-uncomfortable-truth-or-dare-questions (검색 결과 요약, '이상한 말투'를 사투리로 바꿈) |
+
+- 웹 검색 5회, 직접 연 페이지 4개
