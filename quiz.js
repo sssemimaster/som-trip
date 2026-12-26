@@ -1,6 +1,7 @@
-// 노래·장면·교수님 맞추기. 한 사람이 진행하고(노래는 유튜브 재생기, 장면은 올려 둔 사진) 나머지가 맞힌다.
+// 노래·이모지·장면·교수님 맞추기. 한 사람이 진행하고(노래는 유튜브 재생기, 장면은 올려 둔 사진) 나머지가 맞힌다.
 // 암호는 문제 목록을 미리 보지 않게 하는 가림막일 뿐이다(코드는 공개되어 있다).
 import { SONGS } from "./songs.js";
+import { EMOJI } from "./emoji.js";
 import { addStills } from "./stills.js";
 import { FACES } from "./faces.js";
 import { shuffle, confetti, buzz } from "./fx.js";
@@ -12,6 +13,11 @@ const DECKS = {
     items: () => SONGS, key: "som-trip-songs-v1", name: "노래 맞추기", icon: "🎵", unit: "곡",
     answer: "노래 제목", play: "▶ 여기서 전곡 틀기 (DJ)", next: "다음 곡",
     how: "운전하지 않는 사람이 DJ. DJ만 폰을 보고 노래를 틀고, 나머지가 맞혀요.",
+  },
+  emoji: {
+    items: () => EMOJI, key: "som-trip-emoji-v1", name: "이모지 맞추기", icon: "🤔", unit: "문제",
+    answer: "작품 제목", next: "다음 문제",
+    how: "이모지를 보고 드라마·영화 제목을 맞혀요. 화면을 다 같이 봐도 돼요.",
   },
   scene: {
     // 아직 받아 오는 중이면 undefined
@@ -156,8 +162,9 @@ export function quiz(name, draw) {
       // 데이터 주소의 사진만 보여 준다(외부 주소는 무시).
       name === "scene" && h("img", { className: "full quiz-still", alt: "문제 사진", src: String(song.src).startsWith("data:image/") ? song.src : "" }),
       name === "face" && (run.shown ? h("img", { className: "face-original", alt: `${song.title} 원본 사진`, src: song.src }) : pieces(song)),
+      name === "emoji" && h("p", { className: "quiz-emoji" }, song.emoji),
       h("p", { className: "quiz-big" }, run.shown ? song.title : "???"),
-      run.shown && song.artist && h("p", { className: "quiz-kind" }, song.artist),
+      run.shown && (song.artist ?? song.info) && h("p", { className: "quiz-kind" }, song.artist ?? song.info),
       name === "song" && h("button", {
         type: "button", className: "btn wide quiz-play",
         onclick: () => { if (playing === `${name}:${song.id}`) stopPlayer(); else play(name, song); draw(); },
