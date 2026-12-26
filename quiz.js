@@ -115,7 +115,9 @@ export function quiz(name, draw) {
   if (typedFor !== name) { typed = ""; typedFor = name; }
   // 사진은 용량이 커서 장면 맞추기를 처음 열 때 받아 온다.
   if (name === "scene" && !state.data.stills) state.store.watch("stills");
-  const items = deck.items();
+  // 인물 문제는 이 휴대폰에서 뺀 것을 건너뛴다.
+  const hidden = name === "face" ? load(deck, null).hidden ?? [] : [];
+  const items = deck.items()?.filter((i) => !hidden.includes(i.id));
   const run = load(deck, items);
   if (!run.open) {
     return [h("div", { className: "card quiz-card" },
@@ -124,12 +126,17 @@ export function quiz(name, draw) {
       h("button", { type: "button", className: "btn wide", onclick: () => askPin(deck, draw) }, "암호 넣고 열기"))];
   }
 
+  const restore = hidden.length > 0 && h("button", {
+    type: "button", className: "btn ghost wide",
+    onclick: () => { if (confirm(`뺀 ${hidden.length}명을 모두 되살릴까요?`)) update(deck, { hidden: [] }, draw); },
+  }, `뺀 인물 ${hidden.length}명 되살리기`);
   const lock = h("button", { type: "button", className: "btn ghost", onclick: () => { stopPlayer(); update(deck, { open: false }, draw); } }, "다시 잠그기");
   if (!items?.length) {
     return [h("div", { className: "card quiz-card" },
       h("p", { className: "quiz-big" }, `${deck.icon} ${deck.name}`),
-      h("p", { className: "quiz-kind" }, items ? "장면 사진을 올리면 문제가 돼요." : "불러오는 중"),
-      items && h("button", { type: "button", className: "btn wide", onclick: addStills }, "+ 사진 올리기")),
+      h("p", { className: "quiz-kind" }, name === "face" ? "인물을 모두 뺐어요." : items ? "장면 사진을 올리면 문제가 돼요." : "불러오는 중"),
+      name === "scene" && items && h("button", { type: "button", className: "btn wide", onclick: addStills }, "+ 사진 올리기"),
+      restore),
       h("div", { className: "quiz-nav" }, lock)];
   }
   const at = Math.max(0, Math.min(run.at, run.order.length - 1));
@@ -191,6 +198,11 @@ export function quiz(name, draw) {
         onclick: () => { if (confirm("점수를 지우고 문제를 다시 섞을까요?")) { typed = ""; stopPlayer(); update(deck, { order: shuffle(run.order), at: 0, shown: false, got: {} }, draw); } },
       }, "처음부터"),
       lock),
+    name === "face" && h("button", {
+      type: "button", className: "btn ghost wide",
+      onclick: () => { if (confirm("이 인물을 문제에서 뺄까요?")) { typed = ""; update(deck, { hidden: [...hidden, song.id], shown: false }, draw); } },
+    }, "이 인물 빼기"),
+    restore,
     name === "scene" && h("div", { className: "quiz-nav" },
       h("button", {
         type: "button", className: "btn ghost",
