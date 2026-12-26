@@ -4,7 +4,7 @@ import { SONGS } from "./songs.js";
 import { EMOJI } from "./emoji.js";
 import { addStills } from "./stills.js";
 import { FACES } from "./faces.js";
-import { shuffle, confetti, buzz } from "./fx.js";
+import { confetti, buzz } from "./fx.js";
 import { $, h, state, members, member, openForm, toast, readLocal, writeLocal } from "./ui.js";
 
 const PIN = "1111";
@@ -74,8 +74,9 @@ function load(deck, items) {
   }
   if (!items) return saved; // 받아 오기 전에는 남겨 둔 순서를 건드리지 않는다.
   const ids = items.map((s) => s.id);
-  const kept = saved.order.filter((id) => ids.includes(id));
-  saved.order = [...kept, ...shuffle(ids.filter((id) => !kept.includes(id)))];
+  // 문제는 섞지 않고 목록 순서대로 낸다. 섞인 순서로 남아 있던 진행 위치는 1번으로 돌린다(점수는 그대로).
+  if (!saved.fixed) Object.assign(saved, { fixed: true, at: 0, shown: false });
+  saved.order = ids;
   return saved;
 }
 
@@ -195,7 +196,7 @@ export function quiz(name, draw) {
     h("div", { className: "quiz-nav" },
       h("button", {
         type: "button", className: "btn ghost",
-        onclick: () => { if (confirm("점수를 지우고 문제를 다시 섞을까요?")) { typed = ""; stopPlayer(); update(deck, { order: shuffle(run.order), at: 0, shown: false, got: {} }, draw); } },
+        onclick: () => { if (confirm("점수를 지우고 1번 문제부터 다시 할까요?")) { typed = ""; stopPlayer(); update(deck, { at: 0, shown: false, got: {} }, draw); } },
       }, "처음부터"),
       lock),
     name === "face" && h("button", {
