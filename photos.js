@@ -5,7 +5,7 @@ import { $, h, state, nameOf, requireMe, head, toast, when } from "./ui.js";
 const MAX_CHARS = 700_000; // 문서 하나의 한도(1MiB)보다 여유 있게
 
 /** 긴 변을 줄여 JPEG 로 다시 만든다. 다시 만들면서 위치 정보(EXIF)도 빠진다. */
-async function shrink(file) {
+export async function shrink(file) {
   const image = await createImageBitmap(file, { imageOrientation: "from-image" });
   for (const [side, quality] of [[1280, 0.8], [1280, 0.65], [1024, 0.65], [800, 0.6], [640, 0.5]]) {
     const scale = Math.min(1, side / Math.max(image.width, image.height));

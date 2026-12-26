@@ -2,9 +2,9 @@
 import { firebaseConfig } from "./firebase-config.js";
 import { SEED } from "./seed.js";
 
-export const COLLECTIONS = ["members", "plans", "places", "polls", "expenses", "posts", "comments", "photos", "games", "penalties", "files", "chunks", "missions"];
+export const COLLECTIONS = ["members", "plans", "places", "polls", "expenses", "posts", "comments", "photos", "games", "penalties", "files", "chunks", "missions", "stills"];
 /** 처음부터 받아 오는 목록. 사진은 필요할 때 받는다. */
-export const EAGER = COLLECTIONS.filter((c) => c !== "photos" && c !== "chunks");
+export const EAGER = COLLECTIONS.filter((c) => c !== "photos" && c !== "chunks" && c !== "stills");
 export const shared = Boolean(firebaseConfig);
 
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
@@ -112,7 +112,7 @@ async function firebaseStore(tripId, onData, onError) {
     },
     async put(col, item) {
       // 사진·파일은 서버 저장이 끝나야 "올렸어요"라고 알린다.
-      if (["photos", "files", "chunks"].includes(col)) return fs.setDoc(ref(col, item.id), body(item));
+      if (["photos", "files", "chunks", "stills"].includes(col)) return fs.setDoc(ref(col, item.id), body(item));
       send(fs.setDoc(ref(col, item.id), body(item)));
     },
     async remove(col, id) { send(fs.deleteDoc(ref(col, id))); },

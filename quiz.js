@@ -1,21 +1,24 @@
-// 노래·장면 맞추기. DJ 한 사람이 유튜브 재생기로 틀고, 나머지가 맞힌다.
+// 노래·장면 맞추기. 한 사람이 진행하고(노래는 유튜브 재생기, 장면은 올려 둔 사진) 나머지가 맞힌다.
 // 암호는 문제 목록을 미리 보지 않게 하는 가림막일 뿐이다(코드는 공개되어 있다).
 import { SONGS } from "./songs.js";
-import { SCENES } from "./scenes.js";
+import { addStills } from "./stills.js";
 import { shuffle, confetti, buzz } from "./fx.js";
-import { $, h, members, member, openForm, toast, readLocal, writeLocal } from "./ui.js";
+import { $, h, state, members, member, openForm, toast, readLocal, writeLocal } from "./ui.js";
 
 const PIN = "1111";
 const DECKS = {
   song: {
-    items: SONGS, key: "som-trip-songs-v1", name: "노래 맞추기", icon: "🎵", unit: "곡",
+    items: () => SONGS, key: "som-trip-songs-v1", name: "노래 맞추기", icon: "🎵", unit: "곡",
     answer: "노래 제목", play: "▶ 여기서 전곡 틀기 (DJ)", next: "다음 곡",
     how: "운전하지 않는 사람이 DJ. DJ만 폰을 보고 노래를 틀고, 나머지가 맞혀요.",
   },
   scene: {
-    items: SCENES, key: "som-trip-scenes-v1", name: "장면 맞추기", icon: "🎬", unit: "편",
-    answer: "작품 제목", play: "▶ 장면 틀기 (DJ)", next: "다음 문제",
-    how: "DJ가 자기 쪽으로 들고 틀어요. 영상 위 유튜브 제목이 사라지면 보여주고, 영상에 제목이 나오기 전에 정지!",
+    // 아직 받아 오는 중이면 undefined
+    items: () => state.data.stills && [...state.data.stills].sort((a, b) => a.createdAt - b.createdAt)
+      .map((p) => ({ id: p.id, kind: "사진", title: p.title.split(",")[0].trim(), accept: p.title.split(",").filter((t) => t.trim()), src: p.src })),
+    key: "som-trip-stills-v1", name: "장면 맞추기", icon: "🎬", unit: "장",
+    answer: "작품 제목", next: "다음 문제",
+    how: "사진을 올린 사람이 진행하고, 나머지가 맞혀요.",
   },
 };
 const cache = {};
@@ -49,15 +52,18 @@ function play(name, item) {
 }
 
 /** 유튜브에 다녀오면 화면이 새로 열릴 수 있어 진행 상황을 이 휴대폰에 남긴다. */
-function load(deck) {
-  if (cache[deck.key]) return cache[deck.key];
-  let saved = null;
-  try { saved = JSON.parse(readLocal(deck.key)); } catch { /* 처음부터 */ }
-  saved ??= { open: false, order: [], at: 0, shown: false, got: {} };
-  const ids = deck.items.map((s) => s.id);
+function load(deck, items) {
+  let saved = cache[deck.key];
+  if (!saved) {
+    try { saved = JSON.parse(readLocal(deck.key)); } catch { /* 처음부터 */ }
+    saved ??= { open: false, order: [], at: 0, shown: false, got: {} };
+    cache[deck.key] = saved;
+  }
+  if (!items) return saved; // 받아 오기 전에는 남겨 둔 순서를 건드리지 않는다.
+  const ids = items.map((s) => s.id);
   const kept = saved.order.filter((id) => ids.includes(id));
   saved.order = [...kept, ...shuffle(ids.filter((id) => !kept.includes(id)))];
-  return (cache[deck.key] = saved);
+  return saved;
 }
 
 const normalize = (text) => text.normalize("NFC").toLowerCase().replace(/[^0-9a-z가-힣]/g, "");
@@ -83,16 +89,27 @@ function askPin(deck, draw) {
 export function quiz(name, draw) {
   const deck = DECKS[name];
   if (typedFor !== name) { typed = ""; typedFor = name; }
-  const state = load(deck);
-  if (!state.open) {
+  // 사진은 용량이 커서 장면 맞추기를 처음 열 때 받아 온다.
+  if (name === "scene" && !state.data.stills) state.store.watch("stills");
+  const items = deck.items();
+  const run = load(deck, items);
+  if (!run.open) {
     return [h("div", { className: "card quiz-card" },
       h("p", { className: "quiz-big" }, `${deck.icon} ${deck.name}`),
-      h("p", { className: "quiz-kind" }, `${deck.items.length}${deck.unit} · 암호를 넣으면 시작해요`),
+      h("p", { className: "quiz-kind" }, items ? `${items.length}${deck.unit} · 암호를 넣으면 시작해요` : "불러오는 중"),
       h("button", { type: "button", className: "btn wide", onclick: () => askPin(deck, draw) }, "암호 넣고 열기"))];
   }
 
-  const at = Math.min(state.at, state.order.length - 1);
-  const song = deck.items.find((s) => s.id === state.order[at]);
+  const lock = h("button", { type: "button", className: "btn ghost", onclick: () => { stopPlayer(); update(deck, { open: false }, draw); } }, "다시 잠그기");
+  if (!items?.length) {
+    return [h("div", { className: "card quiz-card" },
+      h("p", { className: "quiz-big" }, `${deck.icon} ${deck.name}`),
+      h("p", { className: "quiz-kind" }, items ? "장면 사진을 올리면 문제가 돼요." : "불러오는 중"),
+      items && h("button", { type: "button", className: "btn wide", onclick: addStills }, "+ 사진 올리기")),
+      h("div", { className: "quiz-nav" }, lock)];
+  }
+  const at = Math.max(0, Math.min(run.at, run.order.length - 1));
+  const song = items.find((s) => s.id === run.order[at]);
   const move = (next) => { typed = ""; stopPlayer(); update(deck, { at: next, shown: false }, draw); };
   const reveal = () => update(deck, { shown: true }, draw);
   const check = (event) => {
@@ -104,10 +121,10 @@ export function quiz(name, draw) {
   };
 
   const input = h("input", { type: "text", id: "quiz-answer", placeholder: deck.answer, maxLength: 60, autocomplete: "off", value: typed, oninput: () => { typed = input.value; } });
-  const winner = state.got[song.id];
-  const score = (id) => Object.values(state.got).filter((v) => v === id).length;
+  const winner = run.got[song.id];
+  const score = (id) => Object.values(run.got).filter((v) => v === id).length;
   const give = (id) => {
-    const got = { ...state.got };
+    const got = { ...run.got };
     if (got[song.id] === id) delete got[song.id];
     else got[song.id] = id;
     update(deck, { got }, draw);
@@ -117,34 +134,42 @@ export function quiz(name, draw) {
   return [
     h("p", { className: "tip quiz-how" }, deck.how),
     h("div", { className: "card quiz-card" },
-      h("p", { className: "quiz-kind" }, `${at + 1} / ${state.order.length} · ${song.kind}`),
-      h("p", { className: "quiz-big" }, state.shown ? song.title : "???"),
-      state.shown && h("p", { className: "quiz-kind" }, song.artist ?? song.info),
-      h("button", {
+      h("p", { className: "quiz-kind" }, `${at + 1} / ${run.order.length}${name === "song" ? ` · ${song.kind}` : ""}`),
+      // 데이터 주소의 사진만 보여 준다(외부 주소는 무시).
+      name === "scene" && h("img", { className: "full quiz-still", alt: "문제 사진", src: String(song.src).startsWith("data:image/") ? song.src : "" }),
+      h("p", { className: "quiz-big" }, run.shown ? song.title : "???"),
+      run.shown && song.artist && h("p", { className: "quiz-kind" }, song.artist),
+      name === "song" && h("button", {
         type: "button", className: "btn wide quiz-play",
         onclick: () => { if (playing === `${name}:${song.id}`) stopPlayer(); else play(name, song); draw(); },
       }, playing === `${name}:${song.id}` ? "■ 정지" : deck.play),
-      h("a", {
+      name === "song" && h("a", {
         className: "quiz-out", target: "_blank", rel: "noopener noreferrer",
         href: `https://www.youtube.com/watch?v=${song.video}`,
       }, "안 나오면 유튜브에서 열기"),
-      !state.shown && h("form", { className: "quiz-form", onsubmit: check }, input, h("button", { type: "submit", className: "btn" }, "정답!")),
-      !state.shown && h("button", { type: "button", className: "btn ghost wide", onclick: reveal }, "정답 보기"),
-      state.shown && h("div", { className: "quiz-who" },
+      !run.shown && h("form", { className: "quiz-form", onsubmit: check }, input, h("button", { type: "submit", className: "btn" }, "정답!")),
+      !run.shown && h("button", { type: "button", className: "btn ghost wide", onclick: reveal }, "정답 보기"),
+      run.shown && h("div", { className: "quiz-who" },
         h("p", { className: "quiz-kind" }, "누가 맞혔어?"),
         h("div", { className: "people center" }, members().map((m) =>
           h("button", { type: "button", className: winner === m.id ? "person on" : "person", onclick: () => give(m.id) }, m.name)))),
       h("div", { className: "quiz-nav" },
         h("button", { type: "button", className: "btn ghost", disabled: at === 0, onclick: () => move(at - 1) }, "이전"),
-        h("button", { type: "button", className: "btn", disabled: at === state.order.length - 1, onclick: () => move(at + 1) }, deck.next))),
+        h("button", { type: "button", className: "btn", disabled: at === run.order.length - 1, onclick: () => move(at + 1) }, deck.next))),
     ranked.length > 0 && h("div", { className: "card" },
       h("p", { className: "title" }, "점수"),
       ranked.map((m) => h("p", { className: "quiz-score" }, h("span", {}, member(m.id).name), h("b", {}, `${score(m.id)}점`)))),
     h("div", { className: "quiz-nav" },
       h("button", {
         type: "button", className: "btn ghost",
-        onclick: () => { if (confirm("점수를 지우고 문제를 다시 섞을까요?")) { typed = ""; stopPlayer(); update(deck, { order: shuffle(state.order), at: 0, shown: false, got: {} }, draw); } },
+        onclick: () => { if (confirm("점수를 지우고 문제를 다시 섞을까요?")) { typed = ""; stopPlayer(); update(deck, { order: shuffle(run.order), at: 0, shown: false, got: {} }, draw); } },
       }, "처음부터"),
-      h("button", { type: "button", className: "btn ghost", onclick: () => { stopPlayer(); update(deck, { open: false }, draw); } }, "다시 잠그기")),
+      lock),
+    name === "scene" && h("div", { className: "quiz-nav" },
+      h("button", {
+        type: "button", className: "btn ghost",
+        onclick: async () => { if (confirm("지금 사진을 지울까요?")) { typed = ""; update(deck, { shown: false }, draw); await state.store.remove("stills", song.id); } },
+      }, "이 사진 지우기"),
+      h("button", { type: "button", className: "btn", onclick: addStills }, "+ 사진 올리기")),
   ].filter(Boolean);
 }
