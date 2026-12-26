@@ -1,8 +1,8 @@
-// 노래 맞추기. DJ 한 사람이 지니(1분 미리듣기)나 유튜브 재생기로 틀고, 나머지가 맞힌다.
+// 노래 맞추기. DJ 한 사람이 전곡을 틀고(유튜브 재생기), 나머지가 맞힌다.
 // 암호는 곡 목록을 미리 보지 않게 하는 가림막일 뿐이다(코드는 공개되어 있다).
 import { SONGS } from "./songs.js";
 import { shuffle, confetti, buzz } from "./fx.js";
-import { $, h, members, member, openForm, toast, readLocal, writeLocal, copy } from "./ui.js";
+import { $, h, members, member, openForm, toast, readLocal, writeLocal } from "./ui.js";
 
 const PIN = "1111";
 const KEY = "som-trip-songs-v1";
@@ -78,7 +78,6 @@ export function songQuiz(draw) {
   const song = SONGS.find((s) => s.id === state.order[at]);
   const move = (next) => { typed = ""; stopPlayer(); update({ at: next, shown: false }, draw); };
   const reveal = () => update({ shown: true }, draw);
-  const query = `${song.title} ${song.artist.replace(/ \(.*\)$/, "").split("·")[0]}`;
   const check = (event) => {
     event.preventDefault();
     if (!song.accept.some((a) => normalize(a) === normalize(typed))) { buzz([40, 60, 40]); toast("땡! 다시"); return; }
@@ -104,17 +103,10 @@ export function songQuiz(draw) {
       h("p", { className: "quiz-kind" }, `${at + 1} / ${state.order.length} · ${song.kind}`),
       h("p", { className: "quiz-big" }, state.shown ? song.title : "???"),
       state.shown && h("p", { className: "quiz-kind" }, song.artist),
-      h("a", {
-        className: "btn wide quiz-play", target: "_blank", rel: "noopener noreferrer",
-        href: `https://www.genie.co.kr/search/searchMain?query=${encodeURIComponent(query)}`,
-        // 누른 링크가 먼저 열린 뒤에 유튜브 재생기를 끈다.
-        onclick: () => { if (playing) setTimeout(() => { stopPlayer(); draw(); }); },
-      }, "지니에서 듣기 (DJ)"),
-      h("button", { type: "button", className: "btn ghost wide", onclick: () => copy(query, "곡 제목을 복사했어요") }, "제목 복사 (음악 앱용)"),
       h("button", {
-        type: "button", className: "btn ghost wide quiz-yt",
+        type: "button", className: "btn wide quiz-play",
         onclick: () => { if (playing === song.id) stopPlayer(); else play(song); draw(); },
-      }, playing === song.id ? "■ 유튜브 정지" : "▶ 유튜브로 여기서 틀기 (광고 있음)"),
+      }, playing === song.id ? "■ 정지" : "▶ 여기서 전곡 틀기 (DJ)"),
       h("a", {
         className: "quiz-out", target: "_blank", rel: "noopener noreferrer",
         href: `https://www.youtube.com/watch?v=${song.video}`,
