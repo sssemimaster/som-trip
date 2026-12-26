@@ -74,8 +74,9 @@ function load(deck, items) {
   }
   if (!items) return saved; // 받아 오기 전에는 남겨 둔 순서를 건드리지 않는다.
   const ids = items.map((s) => s.id);
-  // 문제는 섞지 않고 목록 순서대로 낸다. 섞인 순서로 남아 있던 진행 위치는 1번으로 돌린다(점수는 그대로).
-  if (!saved.fixed) Object.assign(saved, { fixed: true, at: 0, shown: false });
+  // 문제는 섞지 않고 목록 순서대로 낸다. 목록 순서가 바뀌었으면 진행 위치를 1번으로 돌린다(점수는 그대로).
+  const before = saved.order.filter((id) => ids.includes(id));
+  if (before.join() !== ids.filter((id) => before.includes(id)).join()) Object.assign(saved, { at: 0, shown: false });
   saved.order = ids;
   return saved;
 }
