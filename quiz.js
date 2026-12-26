@@ -1,7 +1,8 @@
-// 노래·장면 맞추기. 한 사람이 진행하고(노래는 유튜브 재생기, 장면은 올려 둔 사진) 나머지가 맞힌다.
+// 노래·장면·교수님 맞추기. 한 사람이 진행하고(노래는 유튜브 재생기, 장면은 올려 둔 사진) 나머지가 맞힌다.
 // 암호는 문제 목록을 미리 보지 않게 하는 가림막일 뿐이다(코드는 공개되어 있다).
 import { SONGS } from "./songs.js";
 import { addStills } from "./stills.js";
+import { FACES } from "./faces.js";
 import { shuffle, confetti, buzz } from "./fx.js";
 import { $, h, state, members, member, openForm, toast, readLocal, writeLocal } from "./ui.js";
 
@@ -19,6 +20,12 @@ const DECKS = {
     key: "som-trip-stills-v1", name: "장면 맞추기", icon: "🎬", unit: "장",
     answer: "작품 제목", next: "다음 문제",
     how: "사진을 올린 사람이 진행하고, 나머지가 맞혀요.",
+  },
+  face: {
+    items: () => FACES.map((f) => ({ ...f, title: `${f.name} 교수님`, accept: [f.name, `${f.name}교수`, `${f.name}교수님`] })),
+    key: "som-trip-faces-v1", name: "교수님 맞추기", icon: "👀", unit: "명",
+    answer: "교수님 성함", next: "다음 교수님",
+    how: "눈·코·입만 보고 어느 교수님인지 맞혀요.",
   },
 };
 const cache = {};
@@ -64,6 +71,17 @@ function load(deck, items) {
   const kept = saved.order.filter((id) => ids.includes(id));
   saved.order = [...kept, ...shuffle(ids.filter((id) => !kept.includes(id)))];
   return saved;
+}
+
+/** 사진에서 눈·코·눈·입만 잘라 정사각형 한 칸에 맞춘다. */
+function pieces(face) {
+  const [width, height] = face.size;
+  return h("div", { className: "face-cut", role: "img", ariaLabel: "눈 코 입 조각" },
+    face.cut.map(([x, y, w, ht]) => {
+      const img = h("img", { src: face.src, alt: "", draggable: false, onerror: () => toast("사진을 못 불러왔어요. 인터넷을 확인해 주세요") });
+      Object.assign(img.style, { width: `${(width / w) * 100}%`, height: `${(height / ht) * 100}%`, left: `${(-x / w) * 100}%`, top: `${(-y / ht) * 100}%` });
+      return h("span", {}, img);
+    }));
 }
 
 const normalize = (text) => text.normalize("NFC").toLowerCase().replace(/[^0-9a-z가-힣]/g, "");
@@ -134,9 +152,10 @@ export function quiz(name, draw) {
   return [
     h("p", { className: "tip quiz-how" }, deck.how),
     h("div", { className: "card quiz-card" },
-      h("p", { className: "quiz-kind" }, `${at + 1} / ${run.order.length}${name === "song" ? ` · ${song.kind}` : ""}`),
+      h("p", { className: "quiz-kind" }, `${at + 1} / ${run.order.length}${name === "scene" ? "" : ` · ${song.kind}`}`),
       // 데이터 주소의 사진만 보여 준다(외부 주소는 무시).
       name === "scene" && h("img", { className: "full quiz-still", alt: "문제 사진", src: String(song.src).startsWith("data:image/") ? song.src : "" }),
+      name === "face" && (run.shown ? h("img", { className: "face-original", alt: `${song.title} 원본 사진`, src: song.src }) : pieces(song)),
       h("p", { className: "quiz-big" }, run.shown ? song.title : "???"),
       run.shown && song.artist && h("p", { className: "quiz-kind" }, song.artist),
       name === "song" && h("button", {

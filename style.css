@@ -367,6 +367,11 @@ legend { font-size: 13px; font-weight: 700; padding: 0; }
 .quiz-player { margin: 12px 0; }
 .quiz-player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: 14px; background: #000; }
 .quiz-still { margin: 10px auto; }
+.face-cut { display: grid; grid-template-columns: 297fr 394fr 297fr; grid-template-rows: 340fr 654fr; gap: 4px; width: 100%; max-width: 360px; aspect-ratio: 1; margin: 10px auto; }
+.face-cut span { position: relative; overflow: hidden; min-width: 0; min-height: 0; background: #dde7f1; }
+.face-cut span:last-child { grid-column: 1 / -1; }
+.face-cut img { position: absolute; max-width: none; -webkit-touch-callout: none; pointer-events: none; }
+.face-original { display: block; max-width: 100%; height: 360px; object-fit: contain; margin: 10px auto; }
 .still-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .still-row img { width: 84px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; }
 .field .still-row input { margin-top: 0; min-width: 0; }
