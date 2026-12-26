@@ -1,4 +1,4 @@
-// 노래 맞추기. DJ 한 사람이 유튜브에서 전곡을 틀고, 나머지가 맞힌다.
+// 노래 맞추기. DJ 한 사람이 전곡을 틀고(유튜브 재생기), 나머지가 맞힌다.
 // 암호는 곡 목록을 미리 보지 않게 하는 가림막일 뿐이다(코드는 공개되어 있다).
 import { SONGS } from "./songs.js";
 import { shuffle, confetti, buzz } from "./fx.js";
@@ -8,6 +8,31 @@ const PIN = "1111";
 const KEY = "som-trip-songs-v1";
 let saved = null;
 let typed = "";
+
+// 재생기는 화면을 다시 그려도 끊기지 않게, 새로 그려지는 영역 바깥(#quiz-player)에 둔다.
+let playing = null;
+
+export function stopPlayer() {
+  if (!playing) return;
+  playing = null;
+  $("quiz-player").replaceChildren();
+  $("quiz-player").hidden = true;
+}
+
+function play(song) {
+  const dock = $("quiz-player");
+  // 유튜브는 어느 사이트에서 트는지 알아야 재생해 준다. 초대 링크는 빼고 사이트 주소(origin)만 보낸다.
+  dock.replaceChildren(h("iframe", {
+    referrerPolicy: "strict-origin-when-cross-origin",
+    allow: "autoplay; encrypted-media; picture-in-picture",
+    allowFullscreen: true,
+    title: "노래 재생기",
+    src: `https://www.youtube-nocookie.com/embed/${song.video}?autoplay=1&playsinline=1&rel=0`,
+  }));
+  dock.hidden = false;
+  playing = song.id;
+  dock.scrollIntoView({ block: "nearest" });
+}
 
 /** 유튜브에 다녀오면 화면이 새로 열릴 수 있어 진행 상황을 이 휴대폰에 남긴다. */
 function load() {
@@ -51,7 +76,7 @@ export function songQuiz(draw) {
 
   const at = Math.min(state.at, state.order.length - 1);
   const song = SONGS.find((s) => s.id === state.order[at]);
-  const move = (next) => { typed = ""; update({ at: next, shown: false }, draw); };
+  const move = (next) => { typed = ""; stopPlayer(); update({ at: next, shown: false }, draw); };
   const reveal = () => update({ shown: true }, draw);
   const check = (event) => {
     event.preventDefault();
@@ -78,10 +103,14 @@ export function songQuiz(draw) {
       h("p", { className: "quiz-kind" }, `${at + 1} / ${state.order.length} · ${song.kind}`),
       h("p", { className: "quiz-big" }, state.shown ? song.title : "???"),
       state.shown && h("p", { className: "quiz-kind" }, song.artist),
+      h("button", {
+        type: "button", className: "btn wide quiz-play",
+        onclick: () => { if (playing === song.id) stopPlayer(); else play(song); draw(); },
+      }, playing === song.id ? "■ 정지" : "▶ 여기서 전곡 틀기 (DJ)"),
       h("a", {
-        className: "btn wide quiz-play", target: "_blank", rel: "noopener noreferrer",
-        href: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${song.artist} ${song.title}`)}`,
-      }, "▶ 유튜브에서 전곡 틀기 (DJ)"),
+        className: "quiz-out", target: "_blank", rel: "noopener noreferrer",
+        href: `https://www.youtube.com/watch?v=${song.video}`,
+      }, "안 나오면 유튜브에서 열기"),
       !state.shown && h("form", { className: "quiz-form", onsubmit: check }, input, h("button", { type: "submit", className: "btn" }, "정답!")),
       !state.shown && h("button", { type: "button", className: "btn ghost wide", onclick: reveal }, "정답 보기"),
       state.shown && h("div", { className: "quiz-who" },
@@ -97,8 +126,8 @@ export function songQuiz(draw) {
     h("div", { className: "quiz-nav" },
       h("button", {
         type: "button", className: "btn ghost",
-        onclick: () => { if (confirm("점수를 지우고 곡을 다시 섞을까요?")) { typed = ""; update({ order: shuffle(state.order), at: 0, shown: false, got: {} }, draw); } },
+        onclick: () => { if (confirm("점수를 지우고 곡을 다시 섞을까요?")) { typed = ""; stopPlayer(); update({ order: shuffle(state.order), at: 0, shown: false, got: {} }, draw); } },
       }, "처음부터"),
-      h("button", { type: "button", className: "btn ghost", onclick: () => update({ open: false }, draw) }, "다시 잠그기")),
+      h("button", { type: "button", className: "btn ghost", onclick: () => { stopPlayer(); update({ open: false }, draw); } }, "다시 잠그기")),
   ].filter(Boolean);
 }

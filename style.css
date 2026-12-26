@@ -364,3 +364,6 @@ legend { font-size: 13px; font-weight: 700; padding: 0; }
 .quiz-nav { display: flex; justify-content: space-between; gap: 8px; margin: 14px 0 6px; }
 .quiz-nav .btn:disabled { opacity: .35; }
 .quiz-score { display: flex; justify-content: space-between; margin: 6px 0; }
+.quiz-player { margin: 12px 0; }
+.quiz-player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: 14px; background: #000; }
+.quiz-out { display: inline-block; margin-top: 8px; font-size: 13px; color: var(--muted); }

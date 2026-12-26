@@ -7,6 +7,7 @@ import { renderSocial } from "./social.js";
 import { renderPhotos } from "./photos.js";
 import { renderMoney } from "./money.js";
 import { renderRec } from "./rec.js";
+import { stopPlayer } from "./quiz.js";
 import { renderPlay } from "./games.js";
 
 const VIEWS = { home: renderHome, plan: renderPlans, talk: renderSocial, photo: renderPhotos, money: renderMoney, play: renderPlay, rec: renderRec };
@@ -23,6 +24,7 @@ state.rerender = render;
 
 function showTab(next) {
   tab = next;
+  if (tab !== "rec") stopPlayer();
   for (const button of $("tabs").children) {
     if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
