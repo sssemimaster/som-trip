@@ -168,5 +168,8 @@
 |---|---|---|
 | REDRED | 2026년 국내 스포티파이 신곡 1위 | https://platum.kr/archives/300115 |
 | Love is Blind, 기립 | 멜론 주간 차트 | https://www.melon.com/chart/week/index.htm |
+| 응급실, 사랑하게 될 거야 | 2026 TJ 노래방 연간 차트 2위·4위 | https://supple.kr/news/cmxjlzbpxq72kvrxh54ton3fl |
+| 소문의 낙원, BANG BANG | 2026년 상반기 멜론 결산 | https://sports.khan.co.kr/article/202607090902003 |
+| 갑자기, Good Goodbye, SWIM | 한국갤럽 2026 올해의 가요 1~3위(30대 이하는 갑자기 1위) | https://www.wikitree.co.kr/articles/1185104 |
 
 그 밖의 곡(명곡과 앞선 해의 인기곡)은 출처 없이 일반 지식으로 골랐다. 음원·가사는 저장하지 않고, 재생은 유튜브 검색 링크로 연다.
