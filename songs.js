@@ -29,3 +29,15 @@ export const SONGS = [
   song("bts", "최신", "SWIM", "BTS", "스윔"),
   song("ive", "최신", "BANG BANG", "IVE", "뱅뱅"),
 ];
+
+// 사이트 안에서 틀 유튜브 영상. 가수·기획사·방송사 채널 것을 골랐다.
+const VIDEO = {
+  buzz: "B52BXG5-NhM", yb: "LI5jrbYZeOo", epik: "lII_tfnxdFs", duo: "CqBAVQOkui0",
+  jannabi: "GpQ222I1ULc", day6: "-9fC6oDFl5k", zico: "UdyjeUwPz_E", vvs: "mZInUHwmzN8",
+  woodz: "tiKFuzpX-NA", qwer: "ImuWa3SJulY", silica: "U31mUH2DnWk", changmo: "lOrU0MH0bMk",
+  youngji: "11iZcYbq_is", cortis: "U6BDbXIah-Y", kunst: "12s3TIigzeI", bigbang: "IQI2qaqHFlg",
+  izi: "r283MESB8HM", cherry: "yXRR4prUlEM", leessang: "kQQmD9iAQl8", bewhy: "AMWOLv4Y_0Y",
+  hanroro: "E06jd-aRPLk", akmu: "D54StAZFUrc", ioi: "Jxgbfc89hNI", hwasa: "Qe8fa4b5xNU",
+  bts: "b4iVv91Z6lY", ive: "9qkpcLK422o",
+};
+for (const s of SONGS) s.video = VIDEO[s.id];
