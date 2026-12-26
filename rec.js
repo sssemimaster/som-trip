@@ -252,7 +252,7 @@ export function renderRec() {
   const typing = document.activeElement?.id === "quiz-answer";
   stopPlayer(sub);
   $("view-rec").replaceChildren(
-    segmented([["board", "놀거리"], ["song", "노래"], ["emoji", "이모지"], ["scene", "장면"], ["face", "교수님"], ["penalty", "벌칙"]], sub, (key) => { sub = key; renderRec(); }),
+    segmented([["board", "놀거리"], ["song", "노래"], ["emoji", "이모지"], ["scene", "장면"], ["face", "인물"], ["penalty", "벌칙"]], sub, (key) => { sub = key; renderRec(); }),
     ...(sub === "board" ? board() : ["song", "emoji", "scene", "face"].includes(sub) ? quiz(sub, renderRec) : penalties()));
   if (typing) $("quiz-answer")?.focus({ preventScroll: true });
 }
