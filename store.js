@@ -2,7 +2,7 @@
 import { firebaseConfig } from "./firebase-config.js";
 import { SEED } from "./seed.js";
 
-export const COLLECTIONS = ["members", "plans", "places", "polls", "expenses", "posts", "comments", "photos", "games", "penalties", "files", "chunks", "missions"];
+export const COLLECTIONS = ["scores", "members", "plans", "places", "polls", "expenses", "posts", "comments", "photos", "games", "penalties", "files", "chunks", "missions"];
 /** 처음부터 받아 오는 목록. 사진은 필요할 때 받는다. */
 export const EAGER = COLLECTIONS.filter((c) => c !== "photos" && c !== "chunks");
 export const shared = Boolean(firebaseConfig);

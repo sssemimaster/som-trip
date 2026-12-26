@@ -87,6 +87,33 @@ async function removePost(post) {
   await state.store.remove("posts", post.id);
 }
 
+function editPost(post) {
+  const secret = post.locked ? peek(post) : null;
+  openForm({
+    title: "글 수정",
+    fields: [{ key: "text", label: "내용", type: "textarea", rows: 5, value: secret ? secret.value.text : post.text }],
+    async onSave(v) {
+      if (!v.text) return "내용을 입력해 주세요.";
+      // 쓰는 동안 달린 반응이 지워지지 않게 최신 글에 덮어쓴다.
+      const latest = state.data.posts.find((p) => p.id === post.id);
+      if (!latest) return "지워진 글이에요.";
+      if (!secret) await state.store.put("posts", { ...latest, text: v.text });
+      else {
+        const { key, sealed } = await seal(secret.password, { text: v.text });
+        const item = { ...latest, sealed };
+        remember(item, { text: v.text }, key, secret.password);
+        await state.store.put("posts", item);
+      }
+    },
+  });
+}
+
+/** 내가 쓴 글의 수정·삭제 버튼. */
+const ownButtons = (post) => post.authorId === state.me && [
+  editButton(() => editPost(post)),
+  h("button", { type: "button", className: "edit", onclick: () => removePost(post) }, "삭제"),
+];
+
 function board() {
   const posts = [...state.data.posts].sort((a, b) => b.createdAt - a.createdAt);
   return [
@@ -100,14 +127,14 @@ function board() {
         return h("article", { className: "card" },
           h("div", { className: "row" },
             h("p", { className: "title grow" }, `🔓 ${nameOf(post.authorId)}`, h("span", { className: "stamp" }, when(post.createdAt))),
-            post.authorId === state.me && h("button", { type: "button", className: "edit", onclick: () => removePost(post) }, "삭제")),
+            ownButtons(post)),
           h("p", { className: "body" }, secret.value.text),
           h("button", { type: "button", className: "ready-btn", onclick: () => { forget(post); renderSocial(); } }, "다시 잠그기"));
       }
       return h("article", { className: "card" },
         h("div", { className: "row" },
           h("p", { className: "title grow" }, nameOf(post.authorId), h("span", { className: "stamp" }, when(post.createdAt))),
-          post.authorId === state.me && h("button", { type: "button", className: "edit", onclick: () => removePost(post) }, "삭제")),
+          ownButtons(post)),
         h("p", { className: "body" }, post.text),
         h("div", { className: "reactions" }, EMOJIS.map((emoji, i) => {
           // 반응은 (사람, 종류)마다 따로 저장해 동시에 눌러도 서로 덮어쓰지 않는다.

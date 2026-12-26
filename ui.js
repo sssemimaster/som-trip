@@ -2,7 +2,7 @@
 import { newId } from "./store.js";
 
 export const state = {
-  data: { members: [], plans: [], places: [], polls: [], expenses: [], posts: [], comments: [], photos: [], games: [], penalties: [], files: [], missions: [] },
+  data: { members: [], plans: [], places: [], polls: [], expenses: [], posts: [], comments: [], photos: [], games: [], penalties: [], files: [], missions: [], scores: [] },
   store: null,
   me: readLocal("som-trip-me-v2"),
   rerender: () => {},

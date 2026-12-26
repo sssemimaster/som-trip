@@ -4,6 +4,7 @@ import { peoplePicker } from "./people.js";
 import { random, shuffle, color, buzz, wait, confetti } from "./fx.js";
 import { ladder } from "./ladder.js";
 import { openMission } from "./mission.js";
+import { scoreboard } from "./scores.js";
 
 // ---------- 손가락 뽑기 ----------
 function fingers() {
@@ -268,6 +269,7 @@ function teams() {
 
 const LIST = [
   ["🕵️", "히든 미션", "여행 끝까지 몰래 수행하기", openMission],
+  ["📊", "점수판", "점수 적어 두기", scoreboard],
   ["👆", "손가락 뽑기", "손가락 올리면 당첨", fingers],
   ["🎟️", "제비뽑기", "한 장씩 뒤집기", lots],
   ["🪜", "사다리타기", "말이 타고 내려가요", ladder],
