@@ -7,7 +7,7 @@ import { withGuide, GUIDES } from "./guides.js";
 import { commentList, removeComments } from "./social.js";
 import { bunting, dress, ruleBlocks } from "./party.js";
 import { confetti, buzz, random } from "./fx.js";
-import { songQuiz, stopPlayer } from "./quiz.js";
+import { quiz, stopPlayer } from "./quiz.js";
 import { $, h, state, byOrder, nameOf, requireMe, openForm, openStage, head, editButton, segmented, when, whoAmI } from "./ui.js";
 
 let sub = "board";
@@ -250,9 +250,9 @@ function penalties() {
 export function renderRec() {
   // 정답을 치는 중에 다른 사람이 글을 올려도 입력칸을 놓치지 않게 한다.
   const typing = document.activeElement?.id === "quiz-answer";
-  if (sub !== "song") stopPlayer();
+  stopPlayer(sub);
   $("view-rec").replaceChildren(
-    segmented([["board", "놀거리"], ["song", "노래 맞추기"], ["penalty", "벌칙 뽑기"]], sub, (key) => { sub = key; renderRec(); }),
-    ...(sub === "board" ? board() : sub === "song" ? songQuiz(renderRec) : penalties()));
+    segmented([["board", "놀거리"], ["song", "노래 맞추기"], ["scene", "장면 맞추기"], ["penalty", "벌칙 뽑기"]], sub, (key) => { sub = key; renderRec(); }),
+    ...(sub === "board" ? board() : sub === "song" || sub === "scene" ? quiz(sub, renderRec) : penalties()));
   if (typing) $("quiz-answer")?.focus({ preventScroll: true });
 }
