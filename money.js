@@ -1,6 +1,6 @@
 // 지출 내역과 정산.
 import { newId } from "./store.js";
-import { balances, transfers } from "./settle.js";
+import { transfers } from "./settle.js";
 import { $, h, state, members, member, nameOf, openForm, head, editButton, copy, toast, won, when } from "./ui.js";
 
 const KINDS = ["🐟 먹거리", "🚗 교통", "🏡 숙소", "🎲 놀거리", "📦 기타"];
@@ -32,38 +32,32 @@ export function renderMoney() {
   const list = [...state.data.expenses].sort((a, b) => b.order - a.order);
   const total = list.reduce((sum, e) => sum + e.amount, 0);
   const moves = transfers(list);
-  const all = balances(list);
-  const mine = all[state.me];
-  // 사람별로 낸 돈, 내 몫(낸 돈 - 차액), 정산할 금액
-  const ledger = members().map((m) => {
-    const paid = list.filter((e) => e.payer === m.id).reduce((sum, e) => sum + e.amount, 0);
-    const diff = all[m.id] ?? 0;
-    return { name: m.name, paid, share: paid - diff, diff };
-  }).filter((r) => r.paid || r.share);
-  const text = moves.map((t) => `${nameOf(t.from)} → ${nameOf(t.to)} ${won(t.amount)}`).join("\n");
+  // 받는 사람별로 묶는다. 많이 받는 사람, 많이 보내는 사람부터.
+  const sum = (rows) => rows.reduce((acc, t) => acc + t.amount, 0);
+  const groups = [...new Set(moves.map((t) => t.to))]
+    .map((to) => ({ to, rows: moves.filter((t) => t.to === to).sort((a, b) => b.amount - a.amount) }))
+    .sort((a, b) => sum(b.rows) - sum(a.rows));
+  const send = groups.flatMap((g) => g.rows).filter((t) => t.from === state.me);
+  const receive = sum(moves.filter((t) => t.to === state.me));
+  const mine = [
+    send.length ? `${send.map((t) => `${nameOf(t.to)}에게 ${won(t.amount)}`).join(", ")} 보내면 돼요.` : "",
+    receive ? `받을 돈은 ${won(receive)}이에요.` : "",
+  ].filter(Boolean).join("\n");
+  const text = groups.map((g) => `${nameOf(g.to)}에게\n${g.rows.map((t) => `- ${nameOf(t.from)} ${won(t.amount)}`).join("\n")}`).join("\n\n");
 
   $("view-money").replaceChildren(
     head("지출", "+ 지출", () => expenseForm()),
     h("div", { className: "card" },
       h("p", { className: "memo" }, "총 지출"),
       h("p", { className: "total" }, won(total)),
-      mine ? h("p", { className: "memo" }, `${nameOf(state.me)} 님은 ${won(Math.abs(mine))}을 ${mine > 0 ? "받으면" : "보내면"} 돼요.`) : null),
-    ledger.length ? h("div", { className: "card" },
-      h("p", { className: "title" }, "사람별 정산"),
-      h("table", { className: "ledger" },
-        h("thead", {}, h("tr", {}, ["이름", "낸 돈", "내 몫", "정산"].map((t) => h("th", {}, t)))),
-        h("tbody", {}, ledger.map((r) => h("tr", {},
-          h("td", {}, r.name),
-          h("td", {}, won(r.paid)),
-          h("td", {}, won(r.share)),
-          h("td", { className: r.diff > 0 ? "plus" : r.diff < 0 ? "minus" : "" },
-            r.diff ? `${r.diff > 0 ? "받기" : "보내기"} ${won(Math.abs(r.diff))}` : "없음"))))),
-      h("p", { className: "memo" }, "여러 명이 냈으면 서로 낸 만큼 빼고, 아래 금액만 보내면 끝나요.")) : null,
-    moves.length ? h("div", { className: "card" },
+      mine ? h("p", { className: "memo" }, `${nameOf(state.me)} 님은 ${mine}`) : null),
+    groups.length ? h("div", { className: "card" },
       h("p", { className: "title" }, "보낼 돈"),
-      moves.map((t) => h("div", { className: "transfer" },
-        h("span", {}, `${nameOf(t.from)} → ${nameOf(t.to)}`),
-        h("span", { className: "amount" }, won(t.amount)))),
+      groups.map((g) => h("div", { className: "pay-group" },
+        h("p", { className: "pay-to" }, `${nameOf(g.to)}에게`),
+        g.rows.map((t) => h("div", { className: "transfer" },
+          h("span", {}, nameOf(t.from)),
+          h("span", { className: "amount" }, won(t.amount)))))),
       h("button", { type: "button", className: "btn ghost wide", onclick: () => copy(`[여행 정산]\n${text}`, "정산 결과를 복사했어요") }, "결과 복사")) : null,
     h("h3", {}, "지출 내역"),
     ...list.map((e) => h("article", { className: "card" },
