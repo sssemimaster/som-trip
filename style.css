@@ -161,9 +161,6 @@ body:not([data-tab="home"]) .sea .sub, body:not([data-tab="home"]) .hero-row { d
 .total { font-family: var(--display); font-size: 34px; margin: 2px 0; }
 .amount { font-weight: 800; white-space: nowrap; }
 .transfer { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px dashed var(--line); }
-.paid { position: relative; display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 5px 10px; font-size: 13.5px; border-radius: 8px; overflow: hidden; background: var(--frost); }
-.paid i { position: absolute; inset: 0 auto 0 0; background: #dcecfa; }
-.paid span, .paid b { position: relative; }
 .people { display: flex; flex-wrap: wrap; gap: 6px; }
 .card > .people { margin-top: 12px; }
 .person { border-radius: 99px; padding: 7px 13px; background: #fff; border: 1.5px solid var(--line); font-weight: 700; }
@@ -377,9 +374,5 @@ legend { font-size: 13px; font-weight: 700; padding: 0; }
 .face-cut img { position: absolute; max-width: none; -webkit-touch-callout: none; pointer-events: none; }
 .face-original { display: block; max-width: 100%; height: 360px; object-fit: contain; margin: 10px auto; }
 .quiz-out { display: inline-block; margin-top: 8px; font-size: 13px; color: var(--muted); }
-.ledger { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: clamp(.72rem, 3.5vw, .9rem); font-variant-numeric: tabular-nums; }
-.ledger th, .ledger td { padding: 8px 0; text-align: right; white-space: nowrap; border-bottom: 1px solid #e3eaf2; }
-.ledger th { font-weight: 500; color: #6b7a90; }
-.ledger th:first-child, .ledger td:first-child { text-align: left; }
-.ledger .plus { color: #1b6fd1; font-weight: 700; }
-.ledger .minus { color: #d8452e; font-weight: 700; }
+.pay-group { margin-top: 12px; }
+.pay-to { margin: 0 0 4px; font-weight: 700; color: #1b6fd1; }

@@ -21,21 +21,28 @@ export function balances(expenses) {
   return result;
 }
 
-/** 송금 횟수가 적게 나오도록 가장 큰 금액부터 짝지운다. */
+/**
+ * 실제로 돈을 낸 사람에게 보내는 송금 목록.
+ * 두 사람이 서로 줄 돈이 있으면 그 둘 사이만 상계하고, 제3자에게는 넘기지 않는다.
+ */
 export function transfers(expenses) {
-  const entries = Object.entries(balances(expenses));
-  const plus = entries.filter(([, v]) => v > 0).map(([id, v]) => ({ id, v }));
-  const minus = entries.filter(([, v]) => v < 0).map(([id, v]) => ({ id, v: -v }));
-  const result = [];
-  while (plus.length && minus.length) {
-    plus.sort((a, b) => b.v - a.v);
-    minus.sort((a, b) => b.v - a.v);
-    const amount = Math.min(plus[0].v, minus[0].v);
-    result.push({ from: minus[0].id, to: plus[0].id, amount });
-    plus[0].v -= amount;
-    minus[0].v -= amount;
-    if (!plus[0].v) plus.shift();
-    if (!minus[0].v) minus.shift();
+  const owed = new Map(); // "보내는 사람\n받는 사람" -> 금액
+  for (const e of expenses) {
+    if (!e.participants?.length || !(e.amount > 0)) continue;
+    for (const [id, share] of splitShares(e.amount, e.participants)) {
+      if (id === e.payer || !share) continue;
+      const key = `${id}\n${e.payer}`;
+      const back = `${e.payer}\n${id}`;
+      owed.set(key, (owed.get(key) || 0) + share);
+      const both = Math.min(owed.get(key), owed.get(back) || 0);
+      if (both) {
+        owed.set(key, owed.get(key) - both);
+        owed.set(back, owed.get(back) - both);
+      }
+    }
   }
-  return result;
+  return [...owed].filter(([, amount]) => amount > 0).map(([key, amount]) => {
+    const [from, to] = key.split("\n");
+    return { from, to, amount };
+  });
 }
